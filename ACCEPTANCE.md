@@ -23,15 +23,16 @@
 
 ## C. コアロジック・ユニット（機械 / フィクスチャ）
 
-- C1. 媒体フィルタ: 媒体マーカー付きアイテム配列を入力に、選択媒体のみ残す純関数がケース網羅で green
-      （3媒体の全 on/off 組合せ、判定不能アイテムの扱いを含む）。
+- C1. 媒体フィルタ: 一覧 API の作品オブジェクト配列（`is_novel`/`is_smartoon` フラグ付き）を入力に、
+      選択媒体のみ残す純関数がケース網羅で green（ノベル/Webtoon/漫画 の全 on/off 組合せ、
+      `is_appOnly` 除外オプションを含む）。
 - C2. 外部検索テンプレート: `{title}` を含むテンプレートに、記号・日本語・空白・`&`/`#`/`/` を含む
       タイトルを渡すと正しく URL エンコードされた URL を返す。
 - C3. 同期マージ: 2レコード集合の last-write-wins マージが `updated_at` で解決し、tombstone
       (`deleted_at`) を削除として正しく伝播する（新しい削除が古い更新に勝つ/古い削除が新しい更新に負ける両ケース）。
 - C4. 保存トグル: お気に入り/後で読む の add→remove→re-add が冪等で、状態と `updated_at` が整合。
-- C5. `product_key` 抽出: 与えた作品カード DOM（フィクスチャ）から安定キーを決定論的に抽出する
-      （同一カードから常に同一キー）。※抽出規則は recon 後に確定し、その規則をテスト化。
+- C5. `product_key` 抽出: 一覧 API の作品 `id`（数値）、および `/web/product/{id}` URL から、同一作品で
+      常に同一の `product_key` を決定論的に得る（フィクスチャ `next_page_list_sample.json` で検証）。
 - C6. トークン保存: GM.* 利用可否のスタブ両方で保存/取得/失効が動く（localStorage フォールバック含む）。
 
 ## D. バックエンド契約（機械 / テスト用一時 Postgres）
@@ -58,11 +59,12 @@
 
 ## F. 人手の統合スモーク（実サイト依存 — 機械判定できない、integration_accept で本人確認）
 
-以下は第三者サイトの実挙動依存のため自動 pass/fail にせず、統合受け入れ時の目視スモークとする:
+以下は第三者サイトの実挙動依存のため自動 pass/fail にせず、統合受け入れ時の目視スモークとする
+（R1–R7 は recon で確定済み。ここは実装が実サイトで動くことの最終確認）:
 
-- F1. 実 piccoma で自動ロードが実際に末尾まで到達する（R1 の実装が実サイトで機能）。
-- F2. 実 piccoma で3媒体が正しく判別・除外される（R2）。
-- F3. 実機 iOS Safari (Userscripts) で同期（login→pull→push）が成立する（R4/R5 の結論を反映）。
+- F1. 実 piccoma で `next_page/list` API 駆動の自動ロードが `total_page` 末尾まで到達する。
+- F2. 実 piccoma で3媒体（`is_novel`/`is_smartoon`/漫画）が正しく判別・除外される。
+- F3. 実機 iOS Safari (Userscripts) で同期（login→pull→push）が標準 fetch で成立する（R8 の最終確認）。
 - F4. 6環境（mac Safari/Brave, Win Chrome/Brave, iPad Safari, iPhone Safari）でパネルが崩れず操作可能。
 
-recon spike（R1–R7 の確定）は build 前提条件。F1–F3 の可否は spike の結論で実装分岐する。
+これらは integration_accept ゲートでの目視確認とし、機械ゲート（A–E）とは分離する。
