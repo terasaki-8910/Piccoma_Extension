@@ -9,3 +9,13 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Playwright (DOM フィクスチャに対する E2E の成果物 + MCP のスクラッチ出力)
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+.playwright-mcp/
+
+# vite ローカル上書き（.env.* は基盤で ignore 済み・保険）
+*.local
