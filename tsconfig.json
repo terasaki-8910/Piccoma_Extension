@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true
+  },
+  "//": "未使用変数の検出は ESLint(no-unused-vars, ^_ を無視)に一本化する。noUnusedLocals/Parameters はここでは有効化しない（_ 接頭辞規約と衝突させないため）。typecheck はゲートではない補助。",
+  "include": ["src", "tests", "tools", "*.config.ts", "eslint.config.js"],
+  "exclude": ["node_modules", "dist", "state", "coverage"]
+}

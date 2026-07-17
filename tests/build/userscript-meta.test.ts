@@ -1,0 +1,78 @@
+import { execSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { beforeAll, describe, it, expect } from 'vitest';
+
+// A: ビルド/メタデータ。実ビルドを起動し、単一 .user.js のメタブロックを parse して検証する。
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '../..');
+const DIST = resolve(ROOT, 'dist');
+
+/** userscript メタブロックを key -> 値配列に parse する。 */
+function parseUserScriptMeta(source: string): Record<string, string[]> {
+  const start = source.indexOf('// ==UserScript==');
+  const end = source.indexOf('// ==/UserScript==');
+  if (start === -1 || end === -1 || end < start) {
+    throw new Error('userscript メタブロック(==UserScript== ... ==/UserScript==)が見つからない');
+  }
+  const block = source.slice(start, end);
+  const meta: Record<string, string[]> = {};
+  for (const line of block.split(/\r?\n/)) {
+    const m = line.match(/^\s*\/\/\s*@(\S+)(?:\s+(.*))?$/);
+    if (!m) continue;
+    const key = '@' + m[1];
+    (meta[key] ??= []).push((m[2] ?? '').trim());
+  }
+  return meta;
+}
+
+let userJs: string[] = [];
+let meta: Record<string, string[]> = {};
+
+beforeAll(() => {
+  // A1: pnpm build（= vite build）が成功すること。失敗すれば execSync が throw して赤になる。
+  execSync('npm run build --silent', { cwd: ROOT, stdio: 'pipe' });
+  if (!existsSync(DIST)) throw new Error('dist/ が生成されていない');
+  userJs = readdirSync(DIST).filter((f) => f.endsWith('.user.js'));
+  if (userJs.length !== 1) return; // A1 のアサーションで落とす
+  meta = parseUserScriptMeta(readFileSync(resolve(DIST, userJs[0]), 'utf8'));
+}, 180000);
+
+describe('A1: 単一 .user.js を出力', () => {
+  it('dist に .user.js がちょうど1つ', () => {
+    expect(userJs).toHaveLength(1);
+  });
+});
+
+describe('A2: メタブロックの必須キー', () => {
+  it('@name / @version / @grant / @run-at(document-idle) が存在', () => {
+    expect(meta['@name']?.[0]?.length).toBeGreaterThan(0);
+    expect(meta['@version']?.[0]?.length).toBeGreaterThan(0);
+    expect((meta['@grant'] ?? []).length).toBeGreaterThan(0);
+    expect(meta['@run-at'] ?? []).toContain('document-idle');
+  });
+
+  it('@match に一覧ページのパターンを含む', () => {
+    expect(meta['@match'] ?? []).toContain('https://piccoma.com/web/genre/product/list/*');
+  });
+});
+
+describe('A3: @match は genre/product/list/* に限定', () => {
+  it('全ての @match が一覧プレフィックス配下で、広すぎる/ビューアURLに一致しない', () => {
+    const matches = meta['@match'] ?? [];
+    expect(matches.length).toBeGreaterThan(0);
+    for (const pat of matches) {
+      expect(pat.startsWith('https://piccoma.com/web/genre/product/list/')).toBe(true);
+    }
+    // 広域・ビューアパターンを含まない。
+    const forbidden = [
+      'https://piccoma.com/*',
+      'https://piccoma.com/web/*',
+      '*://piccoma.com/*',
+      'https://piccoma.com/web/product/*',
+      'https://piccoma.com/web/viewer/*',
+    ];
+    for (const bad of forbidden) expect(matches).not.toContain(bad);
+  });
+});

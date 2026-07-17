@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ピッコマ（E2E フィクスチャ）</title>
+  </head>
+  <body>
+    <!-- piccoma 本来の DOM を模したセンチネル。E7 で「注入UIがページ本来のDOMを改変しない」ことの確認に使う。 -->
+    <header id="piccoma-native-header">piccoma</header>
+    <main id="piccoma-native-content" data-native="1">
+      <h1>ファンタジー</h1>
+      <div id="piccoma-native-grid"><!-- 本来はここにサーバレンダの一覧が入る --></div>
+    </main>
+    <!-- 注入UI(#pk-ext-root)は userscript が document.body 直下にマウントする。 -->
+  </body>
+</html>
