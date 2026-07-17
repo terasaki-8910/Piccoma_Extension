@@ -92,7 +92,7 @@ function Panel({ state: s }: { state: PikkomaState }) {
         <div class="pk-panel__section pk-panel__section--actions">
           <button
             type="button"
-            class="pk-btn"
+            class="pk-btn pk-btn--primary"
             data-testid="pk-load-all"
             disabled={s.isRunning}
             onClick={s.doLoadAll}
@@ -267,7 +267,7 @@ function DataMenu({ state: s }: { state: PikkomaState }) {
               />
               <button
                 type="button"
-                class="pk-btn pk-btn--primary"
+                class="pk-btn"
                 data-testid="pk-import-apply"
                 onClick={s.doImportText}
               >
@@ -292,43 +292,46 @@ function SavedList({ state: s }: { state: PikkomaState }) {
     <section class="pk-panel__section pk-panel__section--saved" data-testid="pk-saved-list" aria-label="保存作品">
       <div class="pk-panel__saved-header">
         <h3 class="pk-panel__saved-heading">保存一覧（{s.savedItems.length}）</h3>
-        <div class="pk-saved-view-controls" role="group" aria-label="保存一覧の表示形式">
-          <button
-            type="button"
-            class={`pk-icon-btn${s.savedViewMode === 'grid' ? ' is-active' : ''}`}
-            data-testid="pk-saved-view-grid"
-            aria-label="グリッド表示"
-            aria-pressed={s.savedViewMode === 'grid'}
-            onClick={() => s.setSavedViewMode('grid')}
-          >
-            <GridIcon />
-          </button>
-          <button
-            type="button"
-            class={`pk-icon-btn${s.savedViewMode === 'list' ? ' is-active' : ''}`}
-            data-testid="pk-saved-view-list"
-            aria-label="リスト表示"
-            aria-pressed={s.savedViewMode === 'list'}
-            onClick={() => s.setSavedViewMode('list')}
-          >
-            <ListIcon />
-          </button>
-          {s.savedViewMode === 'grid'
-            ? SAVED_GRID_COLUMNS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  class={`pk-size-btn${s.savedGridColumns === n ? ' is-active' : ''}`}
-                  data-testid={`pk-saved-columns-${n}`}
-                  aria-label={`${n}列表示`}
-                  aria-pressed={s.savedGridColumns === n}
-                  onClick={() => s.setSavedGridColumns(n)}
-                >
-                  {n}
-                </button>
-              ))
-            : null}
-        </div>
+        {/* 0件のときは並べ替える対象が無いので表示形式の操作自体を出さない(空状態への雑音になるため)。 */}
+        {s.savedItems.length > 0 ? (
+          <div class="pk-saved-view-controls" role="group" aria-label="保存一覧の表示形式">
+            <button
+              type="button"
+              class={`pk-icon-btn${s.savedViewMode === 'grid' ? ' is-active' : ''}`}
+              data-testid="pk-saved-view-grid"
+              aria-label="グリッド表示"
+              aria-pressed={s.savedViewMode === 'grid'}
+              onClick={() => s.setSavedViewMode('grid')}
+            >
+              <GridIcon />
+            </button>
+            <button
+              type="button"
+              class={`pk-icon-btn${s.savedViewMode === 'list' ? ' is-active' : ''}`}
+              data-testid="pk-saved-view-list"
+              aria-label="リスト表示"
+              aria-pressed={s.savedViewMode === 'list'}
+              onClick={() => s.setSavedViewMode('list')}
+            >
+              <ListIcon />
+            </button>
+            {s.savedViewMode === 'grid'
+              ? SAVED_GRID_COLUMNS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    class={`pk-size-btn${s.savedGridColumns === n ? ' is-active' : ''}`}
+                    data-testid={`pk-saved-columns-${n}`}
+                    aria-label={`${n}列表示`}
+                    aria-pressed={s.savedGridColumns === n}
+                    onClick={() => s.setSavedGridColumns(n)}
+                  >
+                    {n}
+                  </button>
+                ))
+              : null}
+          </div>
+        ) : null}
       </div>
       {s.savedItems.length === 0 ? (
         <p class="pk-panel__saved-empty">保存した作品はまだありません。</p>
