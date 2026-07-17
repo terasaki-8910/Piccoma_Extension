@@ -64,9 +64,10 @@ degradation は個別 spec だが全て完全な `dist/*.user.js` を注入し�
 `design_brief.md` に従う。`@match` は `core-api` の `INJECTION_MATCH` を単一ソースとして monkey 設定へ渡し A2/A3 と一致させる。
 
 ### 波3 の前提（plan 段階の注記 / plan ではまだ実装しない）
-- design_gate 産物 `src/ui/tokens.css`（と UI が必要なら同 gate の `src/ui/tokens.ts`）は現在 **untracked**。
-  波3 のワークツリーは main から分岐するため、波3 着手前に design_gate 産物を main へ commit しておくこと
-  （波1・波2 は tokens に依存しないので影響なし）。UI は生 hex を持たず `var(--pk-*)` のみ参照（design-tokens-only lint 強制）。
+- design_gate 産物 `src/ui/tokens.css` は **main に commit 済み**（baseline `4961772`）。よって波3 のワークツリー
+  （main から分岐）にトークンが含まれる前提は満たされている。もし UI 実装で TS 側トークン（`src/ui/tokens.ts`）が
+  必要になった場合は、それも design_gate 産物として波3 着手前に main へ commit すること（現状 `tokens.ts` は無い）。
+  波1・波2 は tokens に依存しないので影響なし。UI は生 hex を持たず `var(--pk-*)` のみ参照（design-tokens-only lint 強制）。
 
 ## integration_accept へ回す検証（どの単一 feature ゲートにも入れない）
 - 注入UI E2E E1–E7（`tests/e2e/*.spec.ts`）: 完全な `dist/*.user.js` 必須の横断テスト。波3実装後、integration_accept で走らせる。
