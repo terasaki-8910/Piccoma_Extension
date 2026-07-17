@@ -7,11 +7,13 @@ import {
   mergeState,
   importInto,
 } from '../../src/core/sync';
+import type { AppState, LastViewed, Settings } from '../../src/core/sync';
+import type { SavedItem } from '../../src/core/saved';
 
 // D: エクスポート/インポート/マージ/不正入力。
 const ISO8601 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
-function saved(over: Record<string, unknown> = {}) {
+function saved(over: Partial<SavedItem> = {}): SavedItem {
   return {
     product_key: '1',
     list_type: 'favorite',
@@ -25,7 +27,12 @@ function saved(over: Record<string, unknown> = {}) {
   };
 }
 
-function settings(filtersAt: string, tplAt: string, uiAt: string, over: Record<string, unknown> = {}) {
+function settings(
+  filtersAt: string,
+  tplAt: string,
+  uiAt: string,
+  over: Partial<Settings['filters']> = {},
+): Settings {
   return {
     filters: { show: { novel: true, webtoon: true, manga: true }, excludeAppOnly: false, updated_at: filtersAt, ...over },
     external_search_templates: {
@@ -36,7 +43,11 @@ function settings(filtersAt: string, tplAt: string, uiAt: string, over: Record<s
   };
 }
 
-function state(saved_items: unknown[] = [], last_viewed: Record<string, unknown> = {}, s = settings('a', 'a', 'a')) {
+function state(
+  saved_items: SavedItem[] = [],
+  last_viewed: Record<string, LastViewed> = {},
+  s: Settings = settings('a', 'a', 'a'),
+): AppState {
   return { saved_items, last_viewed, settings: s };
 }
 
