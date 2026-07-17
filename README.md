@@ -4,113 +4,93 @@
 
 </div>
 
-# claude-pipeline-template
+# Pikkoma Extension
 
-Claude Code で **1 つのプロジェクト**を、ざっくりした案からゲート付き・テスト済みの
-成果物まで進めるための **GitHub テンプレートリポジトリ**。複数プロジェクトは別リポジトリ
-として並列に走らせるだけでよい（共有状態なし）。Ralph 式の反復は build ステージの内部に
-だけ、テストで束ねた有界ループとして使う（無人の朝までグラインドではない）。
+漫画サイト「ピッコマ」(https://piccoma.com/web/) のジャンル一覧を、媒体フィルタ・作品保存・位置ジャンプ・外部検索・JSON 同期で快適にする単一ユーザスクリプト。初期対象は `https://piccoma.com/web/genre/product/list/*`（ファンタジー等のジャンル一覧）。
 
-## ファイル構成
-- `pipeline.yaml`  — 宣言的な仕様（単一の真実）。run.sh と同期を保つこと。
-- `scripts/run.sh` — POSIX ドライバ本体：段階を進め、人間ゲートで通知して停止。
-- `scripts/gates.sh` — 機械ゲート（テスト / lint / ui）。プロジェクトごとに調整。
-- `prompts/0X-*.md` — 各段階の「契約」。
-- `CLAUDE.md`      — プロジェクト記憶（グローバルの UI ルールを取り込む）。
-- `.claude/settings.json` — スコープ付き権限（安全性の項参照）。素の skip-permissions は使わない。
-- `Makefile`       — 任意の短縮（`make plan`, `make build` …）。
+すべてローカルで完結する。デバイス間共有はサーバを持たず、JSON のエクスポート/インポートファイルを（Nextcloud 等で）ユーザが各デバイスへ配る方式。
 
-## マシン全体の一度きり設定（このリポジトリ外）
-1. git の co-author 行を全プロジェクトで止める：
-   `~/.claude/settings.json` → `{ "includeCoAuthoredBy": false }`
-2. 全プロジェクト共通の UI 方針：
-   `docs/ui-rules.starter.md` を `~/.claude/rules/ui.md` にコピーして継続的に洗練する。
-   `~/.claude/CLAUDE.md` と `~/.claude/rules/` は全プロジェクトで読み込まれる。フロントエンドの
-   glob にスコープすれば UI 作業時のみ読み込まれる（rules ディレクトリのドキュメント参照）。
+## 要件
 
-## プロジェクトごとの使い方
-1. GitHub でこのリポジトリを Template repository に設定（Settings → Template repository）。
-2. 新規プロジェクトごとに Use this template → 新リポジトリ → clone。
-3. `CLAUDE.md` に**プロジェクト名と一行の目的だけ**手で記入（test/lint コマンド欄は空でよい
-   ——intake がスタック確定後に埋め、あなたが確認する）。生成物の言語は `Language` 欄（既定=
-   英語、会話言語とは別）で指定。UI があるなら `touch state/has_ui`。
-4. パイプライン実行：`sh scripts/run.sh all`（段階ごとにも：`… intake` など）。
-   intake は**案内型**：一行のざっくり指示から始め、Claude が各論点で選択肢を出し、あなたは
-   選ぶだけ（重い判断が先・細部は後）。合わなければ自分で指定も可。
-5. intake の最後に**プロジェクト別の道具提案**（MCP/プラグイン/スキル）が出る。承認すると
-   `state/TOOLING.md`（提案書）と `state/init-tools.sh`（導入コマンド）が生成される。入れる場合は
-   中身を確認し `sh state/init-tools.sh` を**自分で**実行する（Claude は自動導入しない）。intake は
-   **プロジェクト固有の .gitignore 追加**も提案する（大きな fixture・生成物を build の `git add -A`
-   がコミットしないように）。
-6. （任意）`sh scripts/run.sh slim` — このプロジェクトの git から**パイプライン機構**（`scripts/`,
-   `prompts/`, `pipeline.yaml`, `Makefile`, `docs/ui-rules.starter.md`）を untrack + gitignore し、
-   **git に成果物だけ**を残す（機構はディスクに残り実行可）。仕上げに `git commit`。※テンプレート
-   本体では拒否される（Use this template で配布するため全追跡が必須）。
+利用者に必要なもの:
 
-## 段階（ゲート）
-0 intake（人間・1回：仕様確定＋プロジェクト別の道具提案 → `TOOLING.md` / `init-tools.sh`）／
-1 criteria（人間）／2 design_gate（UI のみ・人間・1回）／
-3 plan（目視）／4 build（機械ゲート・worktree・既定は逐次）／
-5 feature_accept（機械＋軽い人間・ローカルマージ）／6 integration_accept（機械＋人間・1回）
+- 各ブラウザのユーザスクリプトマネージャ
+  - Chrome / Brave（mac・Windows）: Tampermonkey または Violentmonkey
+  - Safari（mac・iPad・iPhone）: Userscripts by quoid
+- （デバイス間共有を使う場合のみ）エクスポートファイルを配布する手段。本人は Nextcloud を利用予定。iOS は Files アプリ経由でフォルダを選択できる。
 
-## 進捗確認・復旧
-- `sh scripts/run.sh status` — 完了したステージ（`[x]`）と、**次に進むコマンド**を表示。各
-  ステージは人間ゲートを通った時点で `state/done/<stage>` に記録される（UI 無しなら design は
-  `[-] n/a`）。「どこまで終わって、次に何を打てばいいか」が一目で分かる。
-- ゲート失敗時は**その場で修復メニュー**:`1) auto`（直るまで自動修復）/ `2) hybrid`〔既定・Enter・
-  数回で人間へ〕/ `3) stop`（**対話 Claude をエラー付きで起動**して自分で直す→`/exit` 後に再判定）。
-  auto/hybrid は失敗出力をエージェントに渡して直させる（盲目リトライでなく実デバッグ）。無進捗で自動
-  停止、テストを弱める/消すのは禁止。
-- 完了（DONE）時に **NEXT STEPS** を出力:設定すべき env/シークレット（SPEC から抽出）・外部ツール・
-  使い方（README 参照）・integration で skip された未検証テストの回し方。
-- `sh scripts/run.sh reset` — **失敗からの復旧**。build の worktree・`feature/*` ブランチ・
-  チェックポイントを消し、仕様/基準/計画（SPEC・ACCEPTANCE・PLAN・tests・gates）は残す。→
-  `from build` で作り直せる。
+開発・ビルドに必要なもの:
 
-## 任意コマンド：先行事例調査（build 前）
-`sh scripts/run.sh survey` — 一から作る前に、似た既存プロジェクトを**実検索**して提示（記憶
-からの列挙は禁止＝幻覚回避）。`all` には含まない。選択は「一から作る（既定）／既存を base に
-採用」。base 採用時は `state/BASE.md` に記録するがコードは複製しない——採用しても通常の
-criteria/build ゲートを通し、ライセンスも自分で満たす（"存在するだけ"では信用しない）。
-**要件**：WebSearch の有効化が必要（現状 `.claude/settings.json` は WebFetch を deny）。
+- Node + pnpm（TypeScript / vite / vite-plugin-monkey / Preact + Shadow DOM）
 
-## 任意コマンド：自動化提案（build 後）
-`sh scripts/run.sh recommend` — **完成したコード**を解析し、Hooks/MCP/subagent/skill を**提案**
-（実装はせず `state/RECOMMENDATIONS.md` に出力、あなたが採否を決める）。`claude-code-setup`
-プラグインがあればその `automation-recommender` スキルを使い、無ければ内蔵で代替。**DONE で自動
-実行**される（`RECOMMEND=0` で無効化）。コードが無いと意味が無いので intake ではなく完成後。
+## インストール
 
-## モデル
-仕様・基準 = Opus、design・build = Sonnet。段階ごとに環境変数で指定
-（`MODEL_BUILD=sonnet` など）。`opus-plan` は対話モードでありヘッドレスのモデル文字列では
-ないので、ヘッドレスの plan では `MODEL_PLAN` は実在モデルのまま。Fable は**手動エスカレー
-ションのみ**（ブロッカーを `state/BLOCKED-*.md` に書いて手で上げる）。一部の Fable クエリは
-Opus に迂回し可用性・セーフガードの注意もあるため、自動化はしない。
+利用者向け:
 
-## 安全性（重要）
-- 各機能は隔離された `git worktree` でビルドする。この隔離が安全境界。
-- `.claude/settings.json` はスコープ付き許可リストを与え、push と rm -rf を deny する。
-  本番マシンで `--dangerously-skip-permissions` を使わないこと。使う場合も worktree /
-  サンドボックス内に限定する。
-- 既定では push しない — すべてローカル git。
+1. 配布された単一 `.user.js` をユーザスクリプトマネージャにインストールする。
+2. 対象は `https://piccoma.com/web/genre/product/list/*` のみ。他のピッコマページ（作品詳細・ビューア等）では動作しない。
 
-## claude の起動（移植可能・全プロジェクト共通）
-run.sh は文書化された安定形で claude を呼ぶ。マシン依存の調整は不要:
-- 対話（intake）: `claude "<プロンプト>"` — REPL を開き、それを最初のメッセージとして送る。
-- ヘッドレス（criteria/plan/build 等）: `claude -p "<プロンプト>"`。
-権限は `.claude/settings.json` のスコープ付き許可リストで統一。将来 CLI がこの中核フラグを
-変えた時だけ、`claude_interactive` / `claude_run` の1箇所を直す（マシンごとではなくテンプレ
-1箇所の修正）。`--model` は段階別に環境変数で渡す。
+開発者向け（ソースからビルド）:
 
-## 実行の環境変数（見ながら回す / コスト制御）
-- `INTERACTIVE=1` — criteria/design/plan を**ヘッドレスでなく Claude Code の TUI** で開く。
-  進捗が見え、通知が来て、途中で指示を変えられ、`/exit` で次段へ進む。既定 0 はヘッドレス
-  （無人）。**intake は常に TUI、build は常にヘッドレス**（機能ごとに worktree で回すため）。
-  例：`INTERACTIVE=1 sh scripts/run.sh from plan`
-- `REPAIR_ITERS`（既定 4）/ `REPAIR_HARD_CAP`（既定 12）— ゲート失敗時の自動修復の試行上限
-  （hybrid は REPAIR_ITERS 回で人間へ、絶対上限は HARD_CAP）。各試行は有料実行。
-- `PARALLEL=1` — build を並列化（既定は逐次＝コストと停止性で安全）。
-- `PERMISSION_MODE`（既定 acceptEdits）— ヘッドレスの権限モード。
-- `MODEL_*`（INTAKE/CRITERIA/DESIGN/PLAN/BUILD）— 段階別モデル。
-- 入力待ちの通知：人間ゲート（承認・plan の Enter 待ち）で macOS 通知を鳴らす。**ターミナルが
-  最前面の時は抑制**（見ているので不要）。常に鳴らすなら `NOTIFY_ALWAYS=1`。
+- `pnpm build` — vite + vite-plugin-monkey で単一 `.user.js`（`dist/*.user.js`）を出力。メタバナーは自動生成。
+- `pnpm test` — vitest（ユニット + インポート/エクスポート）。
+- `pnpm test:e2e` — Playwright（DOM フィクスチャに対する注入UIの E2E、実サイト非依存）。
+- `pnpm lint` — eslint（no-emoji + design-tokens-only + jsx-a11y のカスタム構成）。
+
+開発時は vite-plugin-monkey の HMR を利用できる。
+
+## 使い方
+
+一覧ページを開くとフローティングパネル（起動ボタン）と、各カードへの重畳UIがマウントされる。
+
+1. **媒体フィルタ** — 各作品を ノベル / Webtoon / 漫画 に分類し、表示・除外をトグルする。アプリ限定作品（Web で読めないもの）の除外オプションも持つ。
+2. **最後に見た作品** — 一覧から開いた作品を記録し、次回その一覧で該当カードを強調表示してそこへジャンプする。
+3. **作品の保存** — お気に入り / 後で読む の2リストにローカル保存する。カード上の星ボタン（☆）で追加/解除し、パネルから一覧表示・再訪する。
+4. **位置ジャンプ / 自動ロード** — 最上部 / 最下部 / N番目へ移動する。ピッコマの無限スクロールに頼らず、同一オリジンの JSON 一覧 API を段階取得して一覧末尾まで到達する。N番目ジャンプは該当ページを狙い撃ちする。
+5. **外部検索への橋渡し** — 各カードの検索ボタン（⌕）から、作品タイトルでピッコマ外のサイトへ検索を飛ばす。検索先は `{title}` を差し込む URL テンプレート一覧で、ユーザが追加/編集する（既定は Google 1件）。
+6. **インポート/エクスポート** — 保存作品・最後に見た・設定（フィルタ既定・外部検索テンプレート・UI）を1つの JSON に書き出し/取り込みする。エクスポートはファイルダウンロードとクリップボードコピーの両方、インポートはファイル選択とクリップボード貼り付けの両方に対応（iOS で確実な手段を用意）。取り込みはレコード単位の last-write-wins マージで、両デバイスの追加を保持する（全置換しない）。ファイル自体の各デバイスへの配布は Nextcloud 等でユーザが行う（スクリプトは Nextcloud に直接アクセスしない）。
+
+### UI モード（ハイブリッド2モード）
+
+- **拡張モード（既定・非侵襲）** — ピッコマの一覧グリッドをそのまま使い、各カードに ☆/⌕ と「最後に見た」印を重畳するだけ。
+- **自前ビューモード** — 「全件ロード / 厳密フィルタ / N番目ジャンプ」を発動したときだけ、JSON API を段階取得して自前グリッドを描画する。件数表示（例: 1-90 / 19438）・正確なフィルタ・正確な N番目ジャンプが可能。閉じるとピッコマの表示に戻る。
+
+## 出力と挙動
+
+- 単一 `.user.js` を1つ出力する。メタブロックに `@name` / `@version` / `@match https://piccoma.com/web/genre/product/list/*` / `@grant`（storage / download / clipboard 等）/ `@run-at document-idle` を持つ。`@match` は `genre/product/list/*` に限定され、サイト全体や作品ビューアURLには一致しない。
+- データはローカル保存（`GM.setValue`/`GM.getValue`、localStorage フォールバック）。v1 はサーバを持たず、外部通信も行わない。
+- エクスポート JSON 形式:
+
+  ```json
+  { "schema_version": 1, "exported_at": "<ISO8601>", "data": { "saved_items": [], "last_viewed": {}, "settings": {} } }
+  ```
+
+  インポートは `updated_at` 比較のレコード単位 last-write-wins。保存作品の削除は tombstone（`deleted_at`）で伝播する。`schema_version` 不一致は移行または明示エラーで、決してクラッシュしない。
+- ピッコマへの配慮として、一覧 API はスロットリング + キャッシュで取得し、全件一括取得や高頻度連打をしない。1ジャンルは約1.9万件（例: ファンタジー `total_count: 19438` / `total_page: 648`）に達するため段階ロードする。
+- 堅牢性: セレクタ・エンドポイント・作品フラグ参照は1箇所に集約し、ピッコマ側の仕様変更で壊れたら機能を無効化してページ本来の動作を邪魔しない（graceful degradation）。
+
+## 制約 / 対象外（v1）
+
+制約:
+
+- UI の色はデザイントークン経由のみ。ハードコード hex 禁止。UI・ソースに絵文字禁止（lint 強制）。
+- 利用者は本人1人前提。
+- 生成物（コード/コメント/ドキュメント/コミット/UIコピー）は日本語。
+
+明示的にスコープ外（v1 では作らない）:
+
+- 自前サーバ同期一式（Hono/drizzle/Postgres、認証、Cloudflare Tunnel、CORS）→ phase 2 任意。
+- Nextcloud への自動 WebDAV 同期 → phase 2 任意（iOS クロスオリジン要再確認）。
+- ネイティブ拡張 / App Store 配布 / ブックマークレット版（配信は userscript 単一に固定）。
+- ピッコマ一覧ページ以外（作品詳細・ビューア・他系ページ）への機能注入。
+- 複数ユーザ / 共有 / 権限管理。
+- ピッコマのコンテンツ取得・スクレイピング・再配布（DOM/API を読むのは表示補助のためのみ）。
+- 「最後に読んだ位置（話数）」の同期（v1 は一覧上の「最後に開いた作品」まで）。
+
+## ゲート付きパイプラインでの開発
+
+この README は SPEC.md から自動生成される（手書きしない）。プロジェクトはゲート付きの各段階を通して進める。
+
+- 途中段階から再実行: `sh scripts/run.sh from <stage>`
+- TUI で見ながら回す: `INTERACTIVE=1 sh scripts/run.sh from <stage>`
+- 合否基準（pass/fail）は `ACCEPTANCE.md`、段階の定義は `pipeline.yaml` を参照。

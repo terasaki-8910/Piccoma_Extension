@@ -1,0 +1,498 @@
+/*
+ * design_gate 代表画面のスタイル。トークン(src/ui/tokens.css)の var(--pk-*) のみを参照し、
+ * 生の色リテラルは置かない（本番の src/ 実装がこのまま従うべき参照実装を兼ねる）。
+ * :where(:host, .pk-scope) 配下（本番は Shadow DOM ルート、このプレビューは #pk-ext-root の
+ * 実 open shadow root）にのみ適用される。ページ側(piccoma 模擬 / レビュー用注記)は別セレクタ。
+ */
+:where(:host, .pk-scope) {
+  font-family: var(--pk-font-family);
+}
+:where(:host, .pk-scope) *,
+:where(:host, .pk-scope) *::before,
+:where(:host, .pk-scope) *::after {
+  box-sizing: border-box;
+}
+
+/* ---- 起動ボタン（既定は畳んだ状態でこれ1つだけ表示） ---- */
+.pk-launch {
+  position: fixed;
+  right: var(--pk-space-5);
+  bottom: var(--pk-space-5);
+  width: var(--pk-size-launch-button);
+  height: var(--pk-size-launch-button);
+  min-width: var(--pk-size-touch-min);
+  min-height: var(--pk-size-touch-min);
+  border-radius: var(--pk-radius-full);
+  border: none;
+  background: var(--pk-color-chrome-bg);
+  color: var(--pk-color-chrome-text);
+  box-shadow: var(--pk-shadow-panel);
+  cursor: pointer;
+  z-index: var(--pk-z-overlay-root);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pk-launch:hover {
+  background: var(--pk-color-chrome-bg-raised);
+}
+.pk-launch svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- パネル本体（縦型・右下ドッキング・ボトムシート的） ---- */
+.pk-panel {
+  position: fixed;
+  right: var(--pk-space-5);
+  bottom: var(--pk-space-5);
+  width: var(--pk-size-panel-width);
+  max-width: var(--pk-size-panel-max-width);
+  max-height: var(--pk-size-panel-max-height);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--pk-radius-lg);
+  overflow: hidden;
+  background: var(--pk-color-canvas-bg);
+  box-shadow: var(--pk-shadow-panel);
+  z-index: var(--pk-z-overlay-root);
+}
+
+.pk-panel__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  padding: var(--pk-space-4) var(--pk-space-5);
+  background: var(--pk-color-chrome-bg);
+  color: var(--pk-color-chrome-text);
+}
+.pk-panel__title {
+  margin: 0;
+  font-size: var(--pk-font-size-lg);
+  font-weight: var(--pk-font-weight-semibold);
+  line-height: var(--pk-line-height-tight);
+}
+.pk-panel__close {
+  margin-left: auto;
+  width: var(--pk-size-touch-min);
+  height: var(--pk-size-touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--pk-radius-md);
+  color: var(--pk-color-chrome-text-muted);
+  cursor: pointer;
+}
+.pk-panel__close:hover {
+  background: var(--pk-color-chrome-bg-raised);
+  color: var(--pk-color-chrome-text);
+}
+
+/* ---- 同期状態表示（色だけに意味を載せない: 色つきドット + 文言ラベルの併記） ---- */
+.pk-status {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-2);
+  font-size: var(--pk-font-size-xs);
+  color: var(--pk-color-chrome-text-muted);
+}
+.pk-status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--pk-radius-full);
+  background: var(--pk-color-neutral-500);
+  flex: none;
+}
+.pk-status__dot--done {
+  background: var(--pk-color-accent-600);
+}
+.pk-status__dot--error {
+  background: var(--pk-color-danger-600);
+}
+.pk-status__dot--syncing {
+  background: var(--pk-color-accent-600);
+  animation: pk-pulse var(--pk-motion-spin) var(--pk-motion-ease) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-status__dot--syncing {
+    animation: none;
+  }
+}
+@keyframes pk-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.pk-panel__section {
+  flex: none;
+  padding: var(--pk-space-4) var(--pk-space-5);
+  border-bottom: 1px solid var(--pk-color-card-border);
+}
+
+/* ---- 媒体フィルタ / チップ ---- */
+.pk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pk-space-2);
+}
+.pk-chip {
+  min-height: var(--pk-size-touch-min);
+  padding: var(--pk-space-2) var(--pk-space-4);
+  border-radius: var(--pk-radius-full);
+  border: 1px solid var(--pk-color-card-border);
+  background: var(--pk-color-card-bg);
+  color: var(--pk-color-canvas-text-muted);
+  font-size: var(--pk-font-size-sm);
+  font-weight: var(--pk-font-weight-medium);
+  cursor: pointer;
+}
+.pk-chip:hover {
+  border-color: var(--pk-color-accent-600);
+}
+.pk-chip.is-active {
+  background: var(--pk-color-accent-100);
+  border-color: var(--pk-color-accent-600);
+  color: var(--pk-color-accent-800);
+}
+.pk-chip--ghost {
+  color: var(--pk-color-canvas-text-muted);
+}
+
+/* ---- ボタン共通 ---- */
+.pk-btn {
+  min-height: var(--pk-size-touch-min);
+  padding: 0 var(--pk-space-4);
+  border-radius: var(--pk-radius-md);
+  border: 1px solid var(--pk-color-card-border);
+  background: var(--pk-color-card-bg);
+  color: var(--pk-color-canvas-text);
+  font-size: var(--pk-font-size-sm);
+  font-weight: var(--pk-font-weight-medium);
+  cursor: pointer;
+}
+.pk-btn:hover {
+  border-color: var(--pk-color-accent-600);
+}
+.pk-btn--primary {
+  background: var(--pk-color-accent-600);
+  border-color: var(--pk-color-accent-600);
+  color: var(--pk-color-accent-on);
+}
+.pk-btn--primary:hover {
+  background: var(--pk-color-accent-700);
+  border-color: var(--pk-color-accent-700);
+}
+.pk-btn--ghost {
+  background: transparent;
+}
+.pk-btn[disabled] {
+  cursor: not-allowed;
+  opacity: var(--pk-opacity-disabled);
+}
+.pk-btn[disabled]:hover {
+  border-color: var(--pk-color-card-border);
+}
+
+.pk-panel__section--actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pk-space-3);
+}
+.pk-jumpto {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-2);
+  font-size: var(--pk-font-size-sm);
+  color: var(--pk-color-canvas-text-muted);
+}
+.pk-jumpto__input {
+  width: 5.5em;
+  min-height: var(--pk-size-touch-min);
+  padding: 0 var(--pk-space-3);
+  border-radius: var(--pk-radius-md);
+  border: 1px solid var(--pk-color-card-border);
+  background: var(--pk-color-card-bg);
+  color: var(--pk-color-canvas-text);
+  font-size: var(--pk-font-size-sm);
+}
+.pk-count {
+  margin-left: auto;
+  font-size: var(--pk-font-size-xs);
+  color: var(--pk-color-canvas-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- エラーバナー（失敗状態。danger は警告専用でここ以外に使わない） ---- */
+.pk-panel__section--error {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  background: var(--pk-color-danger-100);
+  color: var(--pk-color-danger-600);
+  font-size: var(--pk-font-size-sm);
+}
+.pk-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--pk-font-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: var(--pk-size-touch-min);
+}
+
+/* ---- グリッド / カード ---- */
+.pk-panel__grid-wrap {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--pk-space-4) var(--pk-space-5);
+}
+.pk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--pk-space-4);
+}
+.pk-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--pk-radius-md);
+  overflow: hidden;
+  background: var(--pk-color-card-bg);
+  border: 1px solid var(--pk-color-card-border);
+  box-shadow: var(--pk-shadow-card);
+}
+.pk-card__thumb {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background: var(--pk-color-neutral-200);
+}
+.pk-card__body {
+  padding: var(--pk-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
+}
+.pk-card__title {
+  margin: 0;
+  font-size: var(--pk-font-size-sm);
+  line-height: var(--pk-line-height-normal);
+  color: var(--pk-color-canvas-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pk-badge {
+  align-self: flex-start;
+  padding: var(--pk-space-1) var(--pk-space-3);
+  border-radius: var(--pk-radius-sm);
+  background: var(--pk-color-neutral-100);
+  color: var(--pk-color-canvas-text-muted);
+  font-size: var(--pk-font-size-xs);
+  font-weight: var(--pk-font-weight-medium);
+}
+
+/* ---- カード重畳バッジ（拡張モードの piccoma 純正カードにも同じ部品を再利用）----
+ * サムネイル(固定アスペクト比の箱)の角に絶対配置。タイトルが1〜3行に伸びても
+ * サムネイル自体の高さは変わらないため、位置は一切ぶれない。
+ */
+.pk-overlay__badge {
+  position: absolute;
+  width: var(--pk-size-overlay-badge);
+  height: var(--pk-size-overlay-badge);
+  border-radius: var(--pk-radius-full);
+  border: none;
+  background: var(--pk-color-overlay-scrim);
+  color: var(--pk-color-overlay-icon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pk-overlay__badge svg {
+  width: 15px;
+  height: 15px;
+}
+.pk-overlay__badge--star {
+  top: var(--pk-size-overlay-badge-inset);
+  right: var(--pk-size-overlay-badge-inset);
+}
+.pk-overlay__badge--star.is-active {
+  color: var(--pk-color-overlay-icon-active);
+}
+.pk-overlay__badge--search {
+  bottom: var(--pk-size-overlay-badge-inset);
+  right: var(--pk-size-overlay-badge-inset);
+}
+.pk-overlay__last-viewed {
+  position: absolute;
+  left: var(--pk-size-overlay-badge-inset);
+  bottom: var(--pk-size-overlay-badge-inset);
+  padding: var(--pk-space-1) var(--pk-space-2);
+  border-radius: var(--pk-radius-sm);
+  background: var(--pk-color-accent-600);
+  color: var(--pk-color-accent-on);
+  font-size: var(--pk-font-size-xs);
+  font-weight: var(--pk-font-weight-medium);
+}
+
+/* ---- ローディング・スケルトン ---- */
+.pk-card--loading .pk-card__thumb {
+  background: linear-gradient(
+    90deg,
+    var(--pk-color-neutral-100) 25%,
+    var(--pk-color-neutral-200) 37%,
+    var(--pk-color-neutral-100) 63%
+  );
+  background-size: 200% 100%;
+  animation: pk-shimmer var(--pk-motion-spin) linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-card--loading .pk-card__thumb {
+    animation: none;
+  }
+}
+@keyframes pk-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.pk-card--loading .pk-card__title {
+  height: 1.2em;
+  border-radius: var(--pk-radius-sm);
+  background: var(--pk-color-neutral-100);
+  color: transparent;
+}
+
+/* ---- フッタ / エクスポート・インポート ---- */
+.pk-panel__footer {
+  flex: none;
+  display: flex;
+  gap: var(--pk-space-2);
+  padding: var(--pk-space-3) var(--pk-space-5);
+  border-top: 1px solid var(--pk-color-card-border);
+}
+.pk-panel__io {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-3);
+  padding: var(--pk-space-4) var(--pk-space-5);
+  border-top: 1px solid var(--pk-color-card-border);
+}
+.pk-io__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-1);
+  font-size: var(--pk-font-size-xs);
+  color: var(--pk-color-canvas-text-muted);
+}
+.pk-io__textarea {
+  min-height: 3.5em;
+  padding: var(--pk-space-2) var(--pk-space-3);
+  border-radius: var(--pk-radius-md);
+  border: 1px solid var(--pk-color-card-border);
+  background: var(--pk-color-card-bg);
+  color: var(--pk-color-canvas-text);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: var(--pk-font-size-xs);
+  resize: vertical;
+}
+
+/* ---- フォーカスリング（キーボード操作時のみ、chrome/canvas どちらの背景でも可視） ---- */
+:where(:host, .pk-scope) *:focus-visible {
+  outline: 2px solid var(--pk-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- モバイル: ボトムシート化、画面幅に収める ---- */
+@media (max-width: 480px) {
+  .pk-panel {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-width: 100vw;
+    border-radius: var(--pk-radius-lg) var(--pk-radius-lg) 0 0;
+  }
+  .pk-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* =========================================================================
+ * 以下はレビュー用の枠組み（piccoma 本体の模擬・注記）。承認対象の実装ではないため
+ * 独自のクラス名前空間 pk-review を使い、上記コンポーネントのスコープと混在させない。
+ * ========================================================================= */
+html, body {
+  margin: 0;
+  background: var(--pk-color-neutral-100);
+  color: var(--pk-color-neutral-900);
+  font-family: var(--pk-font-family);
+}
+.pk-review__note {
+  margin: 0;
+  padding: var(--pk-space-3) var(--pk-space-5);
+  background: var(--pk-color-neutral-900);
+  color: var(--pk-color-neutral-50);
+  font-size: var(--pk-font-size-xs);
+}
+.pk-review__before {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-4);
+  padding: var(--pk-space-5) var(--pk-space-6) 0;
+}
+.pk-caption {
+  font-size: var(--pk-font-size-xs);
+  color: var(--pk-color-neutral-500);
+}
+.pk-launch--inline {
+  position: static;
+}
+
+.pk-review__host-page {
+  padding: var(--pk-space-6);
+}
+.pk-review__host-header {
+  font-size: var(--pk-font-size-md);
+  font-weight: var(--pk-font-weight-semibold);
+  color: var(--pk-color-neutral-500);
+  padding-bottom: var(--pk-space-4);
+}
+.pk-review__host-heading {
+  font-size: 22px;
+  margin: 0 0 var(--pk-space-5);
+}
+.pk-review__host-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--pk-space-5);
+  max-width: 900px;
+}
+.pk-review__host-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
+}
+.pk-review__host-thumb {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--pk-radius-sm);
+  background: var(--pk-color-neutral-300);
+}
+.pk-review__host-title {
+  margin: 0;
+  font-size: var(--pk-font-size-sm);
+  line-height: var(--pk-line-height-normal);
+  color: var(--pk-color-neutral-700);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

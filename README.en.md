@@ -1,124 +1,96 @@
 <div align="right">
 
-[![日本語](https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-bc002d?style=flat-square)](./README.md)
+[![日本語](https://img.shields.io/badge/lang-日本語-2b7489?style=flat-square)](./README.md)
 
 </div>
 
-# claude-pipeline-template
+# Pikkoma Extension
 
-A **GitHub template repository** for driving ONE project from a rough idea to a
-gated, tested result with Claude Code. Multiple projects run in parallel simply as
-separate repos (no shared state). Ralph-style iteration is used *inside* the build
-stage only, bounded and gated by tests -- not as an ungated overnight loop.
+A single userscript that makes the genre lists on the manga site Piccoma (https://piccoma.com/web/) easier to browse, via medium filtering, saving titles, position jumps, external search, and JSON sync. The initial target is `https://piccoma.com/web/genre/product/list/*` (genre lists such as Fantasy).
 
-## Files
-- `pipeline.yaml`  -- declarative spec (source of truth). Keep in sync with run.sh.
-- `scripts/run.sh` -- POSIX driver: advances stages, stops at human gates (notifies).
-- `scripts/gates.sh` -- machine gates (tests / lint / ui). Customize per project.
-- `prompts/0X-*.md` -- the "contract" for each stage.
-- `CLAUDE.md`      -- project memory (imports your global UI rules).
-- `.claude/settings.json` -- SCOPED permissions (see Safety). Not global skip-permissions.
-- `Makefile`       -- optional shortcuts (`make plan`, `make build`, ...).
+Everything runs locally. There is no server; cross-device sharing is done through exported/imported JSON files that the user distributes to each device (e.g. via Nextcloud).
 
-## One-time GLOBAL setup (per machine, NOT in this repo)
-1. Stop the git co-author trailer everywhere:
-   `~/.claude/settings.json`  ->  { "includeCoAuthoredBy": false }
-2. Shared UI direction across all projects:
-   copy `docs/ui-rules.starter.md` to `~/.claude/rules/ui.md` and refine it over time.
-   `~/.claude/CLAUDE.md` / `~/.claude/rules/` load in every project; scope the UI rule
-   to frontend globs so it only loads for UI work (see the rules-directory docs).
+## Requirements
 
-## Per-project use
-1. On GitHub: make this a Template repository (Settings -> Template repository).
-2. For each new project: "Use this template" -> new repo -> clone.
-3. In `CLAUDE.md`, set ONLY the project name and a one-line purpose by hand (leave the
-   test/lint commands blank -- intake fills them once the stack is chosen, for you to
-   confirm). Output language is set in the `Language` field (default English, separate
-   from the chat language). If it has a UI, run `touch state/has_ui`.
-4. Run the pipeline:  `sh scripts/run.sh all`   (or stage by stage: `... intake`, etc.)
-   Intake is GUIDED-CHOICE: start from a one-line description; Claude offers options at
-   each decision and you just pick (high-impact decisions first, details later). You can
-   always specify your own instead.
-5. At the end of intake, Claude PROPOSES per-project tools (MCP/plugins/skills). On your
-   approval it writes `state/TOOLING.md` (the proposal) and `state/init-tools.sh` (the add
-   commands). To install, review them and run `sh state/init-tools.sh` YOURSELF (never auto).
-   Intake also proposes **project-specific .gitignore entries** (so large fixtures/generated
-   files aren't swept into the build's `git add -A`).
-6. (Optional) `sh scripts/run.sh slim` -- untrack + gitignore the **pipeline machinery**
-   (`scripts/`, `prompts/`, `pipeline.yaml`, `Makefile`, `docs/ui-rules.starter.md`) in THIS
-   project, so git holds only the deliverable (the machinery stays on disk and still runs).
-   Finish with `git commit`. Refused on the template itself (which must track everything to
-   distribute via "Use this template").
+For users:
 
-## Stages (gates)
-0 intake (H, once: freeze spec + propose per-project tools -> `TOOLING.md` / `init-tools.sh`)
-1 criteria (H)  2 design_gate (UI only, H, once)
-3 plan (skim)  4 build (machine gates, per worktree, sequential by default)
-5 feature_accept (machine + light H, LOCAL merge)  6 integration_accept (machine + H, once)
+- A userscript manager per browser
+  - Chrome / Brave (mac / Windows): Tampermonkey or Violentmonkey
+  - Safari (mac / iPad / iPhone): Userscripts by quoid
+- (Only if using cross-device sharing) A way to distribute the export file. The maintainer uses Nextcloud; on iOS the file can be picked through the Files app.
 
-## Progress / recovery
-- `sh scripts/run.sh status` -- shows which stages are done (`[x]`) and the **exact command
-  to continue**. Each stage records `state/done/<stage>` once its human gate passes (design
-  shows `[-] n/a` when there is no UI). One glance tells you how far you got and what's next.
-- On a gate failure you get a **repair menu**: `1) auto` (repair until it passes) / `2) hybrid`
-  [default/Enter, repairs a few times then hands to you] / `3) stop` (**opens an interactive Claude
-  seeded with the error** so you fix it, then re-gates after `/exit`). auto/hybrid feed the failing
-  output to an agent (real debugging, not blind retry); stop on no-progress; weakening/deleting tests
-  to force a pass is forbidden.
-- At **DONE** the pipeline prints **NEXT STEPS**: the env vars/secrets you must set (extracted from
-  SPEC), external tools, usage (see README), and how to run the tests integration skipped.
-- `sh scripts/run.sh reset` -- **recover from a failure**: clears build worktrees, `feature/*`
-  branches and checkpoints, keeping spec/criteria/plan (SPEC/ACCEPTANCE/PLAN/tests/gates).
-  Then `from build` rebuilds cleanly.
+For development / build:
 
-## Optional command: prior-art survey (before build)
-`sh scripts/run.sh survey` -- before building from scratch, SEARCH for similar existing
-projects and present them (no naming repos from memory = no hallucination). Not part of
-`all`. Choose: build from scratch (default) or adopt one as a base. Adopting records
-`state/BASE.md` but copies no code -- an adopted base still passes the normal criteria/
-build gates and its license is yours to satisfy (existing != trusted).
-**Requires** WebSearch enabled (`.claude/settings.json` currently denies WebFetch).
+- Node + pnpm (TypeScript / vite / vite-plugin-monkey / Preact + Shadow DOM)
 
-## Optional command: automation recommender (after build)
-`sh scripts/run.sh recommend` -- analyzes the **finished code** and PROPOSES Hooks / MCP /
-subagents / skills (proposal-only, written to `state/RECOMMENDATIONS.md`; you decide what to
-adopt). Uses the `claude-code-setup` plugin's `automation-recommender` skill if installed,
-else a built-in equivalent. **Runs automatically at DONE** (`RECOMMEND=0` to disable). It needs
-existing code, so it lives after build, not at intake.
+## Install
 
-## Models
-Spec/criteria = Opus, design/build = Sonnet. Set per stage via env
-(MODEL_BUILD=sonnet etc.). `opus-plan` is an interactive mode, not a headless model
-string -- for headless `plan`, MODEL_PLAN stays a real model. Fable is MANUAL escalation
-only (write the blocker to state/BLOCKED-*.md and escalate by hand); never automated,
-because some Fable queries route to Opus and it has availability/safeguard caveats.
+For users:
 
-## Safety (important)
-- Each feature builds in an isolated `git worktree`; that isolation is the safety boundary.
-- `.claude/settings.json` grants a SCOPED allowlist and denies push / rm -rf. Do NOT run
-  `--dangerously-skip-permissions` on your main machine; if you ever do, keep it inside a
-  worktree/sandbox only.
-- No push by default -- everything is local git.
+1. Install the distributed single `.user.js` into your userscript manager.
+2. It targets `https://piccoma.com/web/genre/product/list/*` only. It does not run on other Piccoma pages (product detail, viewer, etc.).
 
-## How run.sh calls claude (portable, same for every project)
-run.sh uses the documented, stable forms -- no per-machine tweaking:
-- interactive (intake): `claude "<prompt>"` -- opens the REPL and sends it as message 1.
-- headless (criteria/plan/build, ...): `claude -p "<prompt>"`.
-Permissions are unified via the scoped allowlist in `.claude/settings.json`. If a future
-CLI changes these core flags, fix them in ONE place (`claude_interactive` / `claude_run`)
--- a template edit, not a per-machine one. `--model` is passed per stage via env vars.
+For developers (build from source):
 
-## Run-time environment variables (watch progress / control cost)
-- `INTERACTIVE=1` -- open criteria/design/plan in the **Claude Code TUI instead of
-  headless**: you see progress, get notifications, can steer mid-run, and `/exit` to
-  continue. Default 0 = headless/unattended. **intake is always TUI; build is always
-  headless** (it runs each feature in a worktree). Example:
-  `INTERACTIVE=1 sh scripts/run.sh from plan`
-- `REPAIR_ITERS` (default 4) / `REPAIR_HARD_CAP` (default 12) -- auto-repair attempt caps on a
-  gate failure (hybrid repairs REPAIR_ITERS times then hands to you; hard cap is the ceiling).
-- `PARALLEL=1` -- build features concurrently (default sequential = safer for cost/kill).
-- `PERMISSION_MODE` (default acceptEdits) -- headless permission mode.
-- `MODEL_*` (INTAKE/CRITERIA/DESIGN/PLAN/BUILD) -- per-stage model.
-- Input notifications: human gates (approvals, the plan Enter-prompt) fire a macOS banner,
-  **suppressed while the terminal is frontmost** (you can already see it). `NOTIFY_ALWAYS=1`
-  to always banner.
+- `pnpm build` — build a single `.user.js` (`dist/*.user.js`) with vite + vite-plugin-monkey. The metadata banner is generated automatically.
+- `pnpm test` — vitest (unit + import/export).
+- `pnpm test:e2e` — Playwright (E2E of the injected UI against DOM fixtures, independent of the live site).
+- `pnpm lint` — eslint (custom config: no-emoji + design-tokens-only + jsx-a11y).
+
+During development the vite-plugin-monkey HMR is available.
+
+## Usage
+
+Opening a genre list mounts a floating panel (launch button) plus overlay UI on each card.
+
+1. **Medium filter** — classify each title as Novel / Webtoon / Manga and toggle showing or excluding each. There is also an option to exclude app-only titles (not readable on the web).
+2. **Last viewed title** — record the title opened from a list, then on the next visit to that list highlight and jump to that card.
+3. **Saved titles** — save into two local lists, Favorites / Read later. Use the star button (☆) on a card to add or remove, and list/revisit them from the panel.
+4. **Position jump / auto-load** — move to the top / bottom / Nth item. Rather than relying on Piccoma's infinite scroll, it incrementally fetches the same-origin JSON list API to reach the end of the list. An Nth-item jump targets the specific page directly.
+5. **Bridge to external search** — from the search button (⌕) on each card, send the title to a search on a site outside Piccoma. Targets are a list of URL templates that substitute `{title}`, which the user adds/edits (a single Google entry is the default).
+6. **Import / export** — write out and read back the saved titles, last-viewed data, and settings (filter defaults, external-search templates, UI) as a single JSON. Export supports both file download and clipboard copy; import supports both file selection and clipboard paste (to give a reliable path on iOS). Import is a per-record last-write-wins merge that keeps additions from both devices (never a full replace). Distributing the file itself to each device is done by the user via Nextcloud etc. (the script never accesses Nextcloud directly).
+
+### UI modes (hybrid, two modes)
+
+- **Extension mode (default, non-invasive)** — reuse Piccoma's own list grid and only overlay ☆/⌕ and the "last viewed" mark on each card.
+- **Custom view mode** — only when "load all / strict filter / Nth-item jump" is triggered, incrementally fetch the JSON API and render a custom grid. Enables a count display (e.g. 1-90 / 19438), accurate filtering, and accurate Nth-item jumps. Closing it returns to Piccoma's view.
+
+## Output and behavior
+
+- Emits a single `.user.js`. Its metadata block contains `@name` / `@version` / `@match https://piccoma.com/web/genre/product/list/*` / `@grant` (storage / download / clipboard etc.) / `@run-at document-idle`. `@match` is limited to `genre/product/list/*` and does not match the whole site or product-viewer URLs.
+- Data is stored locally (`GM.setValue`/`GM.getValue`, with a localStorage fallback). v1 has no server and performs no external communication.
+- Export JSON format:
+
+  ```json
+  { "schema_version": 1, "exported_at": "<ISO8601>", "data": { "saved_items": [], "last_viewed": {}, "settings": {} } }
+  ```
+
+  Import is a per-record last-write-wins by `updated_at`. Deletion of a saved title propagates via a tombstone (`deleted_at`). A `schema_version` mismatch is handled by migration or an explicit error, never a crash.
+- As a courtesy to Piccoma, the list API is fetched with throttling + caching; it never fetches everything at once or hammers the endpoint. A single genre reaches roughly 19k titles (e.g. Fantasy `total_count: 19438` / `total_page: 648`), so it loads incrementally.
+- Robustness: selectors, endpoints, and product-flag references are centralized in one place; if a Piccoma-side change breaks them, the feature is disabled so it does not interfere with the page's own behavior (graceful degradation).
+
+## Constraints / Out of scope (v1)
+
+Constraints:
+
+- UI colors only via design tokens. No hardcoded hex. No emoji in UI or source (lint-enforced).
+- Assumes a single user (the maintainer).
+- Generated artifacts (code / comments / docs / commits / UI copy) default to Japanese.
+
+Explicitly out of scope (not built in v1):
+
+- A full self-hosted sync stack (Hono/drizzle/Postgres, auth, Cloudflare Tunnel, CORS) → optional in phase 2.
+- Automatic WebDAV sync to Nextcloud → optional in phase 2 (iOS cross-origin needs re-confirmation).
+- Native extension / App Store distribution / bookmarklet variant (distribution is fixed to a single userscript).
+- Injecting features into any Piccoma page other than the genre list (product detail, viewer, other pages).
+- Multiple users / sharing / permission management.
+- Fetching, scraping, or redistributing Piccoma content (DOM/API is read only to assist display).
+- Syncing the "last read position (chapter)" (v1 only tracks the "last opened title" in a list).
+
+## Developed via the gated pipeline
+
+This README is generated from SPEC.md (not hand-authored). The project advances through gated stages.
+
+- Re-run from a stage: `sh scripts/run.sh from <stage>`
+- Watch it run in the TUI: `INTERACTIVE=1 sh scripts/run.sh from <stage>`
+- Pass/fail criteria are in `ACCEPTANCE.md`; the stage definitions are in `pipeline.yaml`.

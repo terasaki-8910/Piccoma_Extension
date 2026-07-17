@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>design_gate 代表画面 — Pikkoma Extension</title>
+    <link rel="stylesheet" href="../src/ui/tokens.css" />
+    <link rel="stylesheet" href="reference-screen.css" />
+  </head>
+  <body class="pk-scope">
+    <p class="pk-review__note">
+      design_gate 代表画面（承認対象はトークンと注入UIのみ）。ページ背景は piccoma
+      一覧の模擬であり実サイトではない。右下が本番同様の open Shadow DOM
+      (#pk-ext-root) で描画された「自前ビューモード」パネル。背景カードには
+      「拡張モード」の ☆/⌕ 重畳を適用している。
+    </p>
+
+    <!-- piccoma 本体の模擬（拡張モード: 既存グリッドはそのまま、カードに ☆/⌕/最後に見た を重畳するだけ） -->
+    <div class="pk-review__host-page" aria-hidden="true">
+      <div class="pk-review__host-header">piccoma（模擬）</div>
+      <main class="pk-review__host-main">
+        <h1 class="pk-review__host-heading">ファンタジー</h1>
+        <div class="pk-review__host-grid">
+          <div class="pk-review__host-card">
+            <div class="pk-review__host-thumb">
+              <button type="button" class="pk-overlay__badge pk-overlay__badge--star" tabindex="-1" aria-label="お気に入りに追加（模擬・操作不可）">
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 3.5l2.47 5.01 5.53.8-4 3.9.94 5.5L12 16.9l-4.94 2.6.94-5.5-4-3.9 5.53-.8L12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              </button>
+              <button type="button" class="pk-overlay__badge pk-overlay__badge--search" tabindex="-1" aria-label="外部検索（模擬・操作不可）">
+                <svg viewBox="0 0 24 24" width="15" height="15"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="15.2" y1="15.2" x2="20" y2="20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <p class="pk-review__host-title">龍と勇者の帰還記</p>
+          </div>
+          <div class="pk-review__host-card">
+            <div class="pk-review__host-thumb">
+              <button type="button" class="pk-overlay__badge pk-overlay__badge--star is-active" tabindex="-1" aria-label="お気に入りから外す（模擬・操作不可）">
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 3.5l2.47 5.01 5.53.8-4 3.9.94 5.5L12 16.9l-4.94 2.6.94-5.5-4-3.9 5.53-.8L12 3.5z" fill="currentColor" stroke="none"/></svg>
+              </button>
+              <button type="button" class="pk-overlay__badge pk-overlay__badge--search" tabindex="-1" aria-label="外部検索（模擬・操作不可）">
+                <svg viewBox="0 0 24 24" width="15" height="15"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="15.2" y1="15.2" x2="20" y2="20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </button>
+              <span class="pk-overlay__last-viewed">最後に見た</span>
+            </div>
+            <p class="pk-review__host-title">
+              辺境伯令嬢は今日もダンジョンで魔物と戦いながら静かな第二の人生を模索している（第一部・完）
+            </p>
+          </div>
+          <div class="pk-review__host-card">
+            <div class="pk-review__host-thumb"></div>
+            <p class="pk-review__host-title">星屑の錬金術師</p>
+          </div>
+          <div class="pk-review__host-card">
+            <div class="pk-review__host-thumb"></div>
+            <p class="pk-review__host-title">深海のリヴィエラ</p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 起動前の状態（既定・畳んだ起動ボタン1つのみ）。固定位置ではなくここではインライン表示で並置する。 -->
+    <div class="pk-review__before">
+      <span class="pk-caption">既定（起動ボタンのみ）</span>
+      <button type="button" class="pk-launch pk-launch--inline" aria-haspopup="dialog" aria-label="ピッコマ拡張パネルを開く">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3.5l2.47 5.01 5.53.8-4 3.9.94 5.5L12 16.9l-4.94 2.6.94-5.5-4-3.9 5.53-.8L12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <!-- 注入UIルート: 本番と同一の仕組み（document.body 直下 #pk-ext-root に open shadow root）。
+         中身は reference-screen.js が実際に shadow root へ描画する（モックではない）。 -->
+    <div id="pk-ext-root"></div>
+
+    <script type="module" src="reference-screen.js"></script>
+  </body>
+</html>

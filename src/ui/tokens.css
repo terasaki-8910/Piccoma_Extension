@@ -1,0 +1,120 @@
+/*
+ * design_gate で確定するデザイントークン（唯一の色定義ソース）。
+ * ESLint local/design-tokens-only の許可リストに載る本体そのもの（eslint.config.js）。
+ * ここ以外のソースは生の色リテラル禁止、必ず var(--pk-*) を参照すること。
+ *
+ * :host は本番の Shadow DOM ルート（#pk-ext-root の open shadow root）に適用される。
+ * .pk-scope は design/reference-screen.html など、Shadow DOM を持たない静的プレビューでの
+ * 代用スコープ。:where() で包み、実コンポーネント側の詳細度と衝突しないようにしている。
+ */
+:where(:host, .pk-scope) {
+  /* ---- 色: ニュートラル（純グレー。近黒/近白を特定色相へ寄せない） ---- */
+  --pk-color-neutral-0: #ffffff;
+  --pk-color-neutral-50: #f7f7f7;
+  --pk-color-neutral-100: #ececec;
+  --pk-color-neutral-200: #d9d9d9;
+  --pk-color-neutral-300: #bfbfbf;
+  --pk-color-neutral-400: #999999;
+  --pk-color-neutral-500: #757575;
+  --pk-color-neutral-600: #545454;
+  --pk-color-neutral-700: #383838;
+  --pk-color-neutral-800: #242424;
+  --pk-color-neutral-900: #161616;
+
+  /* ---- 色: アクセント1色（青緑系）----
+   * piccoma のブランド赤（暖色）と衝突しない寒色を選定。彩度を抑え、警告色(danger)とも
+   * 混同しない中間的なトーン。600 系は白文字/白背景どちらと組んでも WCAG AA 実測クリア
+   * （#0f7580 on #fff = 5.4:1）。
+   */
+  --pk-color-accent-100: #e1f0f1;
+  --pk-color-accent-600: #0f7580;
+  --pk-color-accent-700: #0b5f68;
+  --pk-color-accent-800: #084850;
+  --pk-color-accent-on: #ffffff;
+
+  /* ---- 色: 危険/エラー（「失敗」状態・フォームエラー専用。装飾用途では使わない） ---- */
+  --pk-color-danger-100: #fbe7e4;
+  --pk-color-danger-600: #b3372b;
+  --pk-color-danger-on: #ffffff;
+
+  /* ---- 色: 意味づけ（chrome=パネルの外殻/操作バー、canvas=自前グリッドの表示面）----
+   * chrome は暗色、canvas は明色で意図的に分離: 「これは piccoma 本体ではなく重畳ツールだ」
+   * を一目で示しつつ、表紙サムネイルは中立の明るい面の上で色被りなく見せる。
+   */
+  --pk-color-chrome-bg: var(--pk-color-neutral-900);
+  --pk-color-chrome-bg-raised: var(--pk-color-neutral-800);
+  --pk-color-chrome-border: var(--pk-color-neutral-700);
+  --pk-color-chrome-text: var(--pk-color-neutral-50);
+  --pk-color-chrome-text-muted: var(--pk-color-neutral-400);
+
+  --pk-color-canvas-bg: var(--pk-color-neutral-50);
+  --pk-color-card-bg: var(--pk-color-neutral-0);
+  --pk-color-card-border: var(--pk-color-neutral-200);
+  --pk-color-canvas-text: var(--pk-color-neutral-900);
+  /* 600 を採用（500 だと #f7f7f7 背景で 4.1:1 と AA 未達のため、実測で 1段階暗く固定） */
+  --pk-color-canvas-text-muted: var(--pk-color-neutral-600);
+
+  /* ---- 色: カード重畳バッジ（拡張モードで piccoma 自身のカード上に置く ☆/⌕）----
+   * 任意の表紙アートの上でも視認できるよう、半透明スクリムを敷いてからアイコンを置く。
+   */
+  --pk-color-overlay-scrim: rgba(22, 22, 22, 0.72);
+  --pk-color-overlay-icon: var(--pk-color-neutral-0);
+  --pk-color-overlay-icon-active: var(--pk-color-accent-600);
+
+  /* ---- フォーカスリング ---- */
+  --pk-color-focus-ring: var(--pk-color-accent-600);
+
+  /* ---- タイポグラフィ ---- */
+  --pk-font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+    "Hiragino Sans", "Segoe UI", Meiryo, system-ui, sans-serif;
+  --pk-font-size-xs: 11px;
+  --pk-font-size-sm: 13px;
+  --pk-font-size-md: 15px;
+  --pk-font-size-lg: 17px;
+  --pk-line-height-tight: 1.25;
+  --pk-line-height-normal: 1.5;
+  --pk-font-weight-regular: 400;
+  --pk-font-weight-medium: 500;
+  --pk-font-weight-semibold: 600;
+
+  /* ---- スペーシング（4px 基準） ---- */
+  --pk-space-1: 2px;
+  --pk-space-2: 4px;
+  --pk-space-3: 8px;
+  --pk-space-4: 12px;
+  --pk-space-5: 16px;
+  --pk-space-6: 24px;
+  --pk-space-7: 32px;
+  --pk-space-8: 48px;
+
+  /* ---- 角丸 ---- */
+  --pk-radius-sm: 4px;
+  --pk-radius-md: 8px;
+  --pk-radius-lg: 14px;
+  --pk-radius-full: 999px;
+
+  /* ---- 影（機能的な浮遊感のみ。装飾目的のぼかしは使わない） ---- */
+  --pk-shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --pk-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.08);
+
+  /* ---- サイズ ---- */
+  --pk-size-touch-min: 44px;
+  --pk-size-launch-button: 48px;
+  --pk-size-panel-width: 360px;
+  --pk-size-panel-max-width: 92vw;
+  --pk-size-panel-max-height: 78vh;
+  --pk-size-overlay-badge: 28px;
+  --pk-size-overlay-badge-inset: 6px;
+
+  /* ---- モーション（prefers-reduced-motion はコンポーネント側で個別に尊重） ---- */
+  --pk-motion-fast: 120ms;
+  --pk-motion-normal: 200ms;
+  --pk-motion-spin: 900ms;
+  --pk-motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---- 不透明度 ---- */
+  --pk-opacity-disabled: 0.45;
+
+  /* ---- 重なり順（piccoma 側より上、ただし控えめに単一値で固定） ---- */
+  --pk-z-overlay-root: 2147483000;
+}
