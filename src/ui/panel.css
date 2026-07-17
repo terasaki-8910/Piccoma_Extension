@@ -90,6 +90,14 @@
   color: var(--pk-color-chrome-text);
 }
 
+/* ---- パネル本体スクロール領域。header/footer は常に固定表示、この中だけがスクロールする
+ * （78vh を超える内容が末尾で見切れていた問題の修正。min-height:0 は flex 子要素の縮小に必須）。 ---- */
+.pk-panel__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+}
+
 /* ---- 同期状態表示（色だけに意味を載せない: 色つきドット + 文言ラベルの併記） ---- */
 .pk-status {
   display: flex;
@@ -217,6 +225,42 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- ページ範囲ピッカー（前方密・後方疎の目盛りで、全件ロードより軽い範囲指定ロードを選べる） ---- */
+.pk-panel__section--range {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
+}
+.pk-range__label {
+  font-size: var(--pk-font-size-xs);
+  color: var(--pk-color-canvas-text-muted);
+}
+.pk-range__ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pk-space-1);
+}
+.pk-range__tick {
+  min-width: 2.25em;
+  min-height: 28px;
+  padding: 0 var(--pk-space-2);
+  border-radius: var(--pk-radius-sm);
+  border: 1px solid var(--pk-color-card-border);
+  background: var(--pk-color-card-bg);
+  color: var(--pk-color-canvas-text-muted);
+  font-size: var(--pk-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pk-range__tick:hover {
+  border-color: var(--pk-color-accent-600);
+  color: var(--pk-color-canvas-text);
+}
+.pk-range__tick[disabled] {
+  cursor: not-allowed;
+  opacity: var(--pk-opacity-disabled);
+}
+
 /* ---- エラーバナー（失敗状態。danger は警告専用でここ以外に使わない） ---- */
 .pk-panel__section--error {
   display: flex;
@@ -336,8 +380,15 @@
   max-height: 30vh;
   overflow-y: auto;
 }
+.pk-panel__saved-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pk-space-2);
+  margin-bottom: var(--pk-space-3);
+}
 .pk-panel__saved-heading {
-  margin: 0 0 var(--pk-space-3);
+  margin: 0;
   font-size: var(--pk-font-size-sm);
   font-weight: var(--pk-font-weight-semibold);
   color: var(--pk-color-canvas-text-muted);
@@ -347,10 +398,67 @@
   font-size: var(--pk-font-size-xs);
   color: var(--pk-color-canvas-text-muted);
 }
+.pk-saved-view-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-1);
+  flex: none;
+}
+.pk-icon-btn,
+.pk-size-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--pk-radius-sm);
+  border: 1px solid var(--pk-color-card-border);
+  background: var(--pk-color-card-bg);
+  color: var(--pk-color-canvas-text-muted);
+  font-size: var(--pk-font-size-xs);
+  cursor: pointer;
+}
+.pk-icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.pk-icon-btn.is-active,
+.pk-size-btn.is-active {
+  background: var(--pk-color-accent-100);
+  border-color: var(--pk-color-accent-600);
+  color: var(--pk-color-accent-800);
+}
 .pk-saved-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: var(--pk-space-3);
+}
+.pk-saved-grid[data-columns="3"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+.pk-saved-grid[data-columns="4"] {
+  grid-template-columns: repeat(4, 1fr);
+}
+/* ---- リスト表示: サムネイル小・横並び1列 ---- */
+.pk-saved-grid--list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
+}
+.pk-saved-grid--list .pk-card {
+  flex-direction: row;
+  align-items: center;
+}
+.pk-saved-grid--list .pk-card__thumb {
+  width: 48px;
+  aspect-ratio: 3 / 4;
+  flex: none;
+}
+.pk-saved-grid--list .pk-card__body {
+  padding: var(--pk-space-2) var(--pk-space-3);
+}
+.pk-saved-grid--list .pk-card__title {
+  -webkit-line-clamp: 2;
 }
 .pk-panel__footer {
   flex: none;

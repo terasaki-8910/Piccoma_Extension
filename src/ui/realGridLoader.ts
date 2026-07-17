@@ -1,11 +1,19 @@
-// 「全件ロード」「最下部へ」「タイトルでジャンプ」— 自前ビューモードは廃止し、ピッコマ本体の実グリッド
+// 「全件ロード」「ページ範囲ロード」「タイトルでジャンプ」— 自前ビューモードは廃止し、ピッコマ本体の実グリッド
 // (<ul><li><a href="/web/product/{id}">…</a></li>…</ul>、recon確認済み)へ、一覧APIから取得した商品を
 // 本体と同じマークアップの <li><a> として直接追記する。追記後は extendedOverlay.ts の MutationObserver が
 // 自動的に星/検索/コピーを重畳する(配線不要)。媒体フィルタも実DOMの表示/非表示に作用する。
+//
+// ピッコマ自身も純正の無限スクロールを持つ(実測確認済み: 拡張なしでもスクロールのみで一覧が増える)。
+// 純正ロード分は当モジュールが関与しないため、以下2点で追従する:
+//  - 「最下部へ」は API 取得を伴わない純粋なスクロールにする(スクロール自体が純正ロードの発火条件)。
+//  - フィルタは、未分類の実DOM要素(=純正ロード分の可能性)を DOM 順から page_id を逆算して分類する
+//    (ensureClassified)。分類できるまでは安全側(非表示)にする。
 import { parseListParams, nextPageUrl, type ListParams } from '../core/api';
 import { createPageLoader } from '../core/loader';
 import { classifyMedium, type Medium } from '../core/media';
 import { productKeyFromUrl } from '../core/product-key';
+import { PER_PAGE, pageIdForIndex } from '../core/paging';
+import { createStorage } from '../core/storage';
 import { getState, subscribe } from './store';
 
 export interface RealGridProduct {
@@ -27,6 +35,8 @@ interface RealGridPage {
 export interface LoadProgress {
   page: number;
   totalPage: number;
+  loadedCount: number;
+  totalCount: number;
 }
 
 export interface RunHandle {
@@ -42,7 +52,58 @@ function getParams(): ListParams | null {
   return cachedParams;
 }
 
-async function fetchPage(pageId: number): Promise<RealGridPage> {
+function genreKeyForCache(): string | null {
+  const params = getParams();
+  return params ? `${params.result_id}:${params.sort_type}` : null;
+}
+
+// ---- 永続ページキャッシュ(再訪時に同じページを何度も取得し直さない) ----
+const PAGE_CACHE_KEY_PREFIX = 'pk_page_cache_v1:';
+const CACHE_BYTE_BUDGET = 2_000_000; // 概算2MB。1ジャンル分。大きいページ番号から破棄して収める。
+let persistentCache: Record<number, RealGridPage> = {};
+let persistentCacheLoaded = false;
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function ensurePersistentCacheLoaded(): Promise<void> {
+  if (persistentCacheLoaded) return;
+  persistentCacheLoaded = true;
+  const genreKey = genreKeyForCache();
+  if (!genreKey) return;
+  try {
+    const storage = createStorage();
+    const saved = (await storage.get(PAGE_CACHE_KEY_PREFIX + genreKey)) as
+      | Record<number, RealGridPage>
+      | undefined;
+    if (saved) persistentCache = saved;
+  } catch {
+    // キャッシュが読めなくても機能は続行する(取得し直すだけ)。
+  }
+}
+
+function enforceCacheBudget(): void {
+  if (JSON.stringify(persistentCache).length <= CACHE_BYTE_BUDGET) return;
+  const pageIds = Object.keys(persistentCache)
+    .map(Number)
+    .sort((a, b) => b - a); // 大きいページ番号(=使用頻度が低い想定)から破棄
+  for (const pid of pageIds) {
+    delete persistentCache[pid];
+    if (JSON.stringify(persistentCache).length <= CACHE_BYTE_BUDGET) break;
+  }
+}
+
+function scheduleFlush(): void {
+  if (flushTimer) return;
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    const genreKey = genreKeyForCache();
+    if (!genreKey) return;
+    enforceCacheBudget();
+    const storage = createStorage();
+    void storage.set(PAGE_CACHE_KEY_PREFIX + genreKey, persistentCache).catch(() => undefined);
+  }, 1000);
+}
+
+async function fetchPageRaw(pageId: number): Promise<RealGridPage> {
   const params = getParams();
   if (!params) throw new Error('対象ページではありません');
   const res = await fetch(nextPageUrl(params, pageId));
@@ -50,7 +111,21 @@ async function fetchPage(pageId: number): Promise<RealGridPage> {
   return json.data;
 }
 
-const sharedLoader = createPageLoader<RealGridPage>({ fetchPage, concurrency: 2, intervalMs: 150 });
+async function fetchPageCached(pageId: number): Promise<RealGridPage> {
+  await ensurePersistentCacheLoaded();
+  const cached = persistentCache[pageId];
+  if (cached) return cached;
+  const page = await fetchPageRaw(pageId);
+  persistentCache[pageId] = page;
+  scheduleFlush();
+  return page;
+}
+
+const sharedLoader = createPageLoader<RealGridPage>({
+  fetchPage: fetchPageCached,
+  concurrency: 2,
+  intervalMs: 150,
+});
 
 function findGrid(): HTMLElement | null {
   const anchor = document.querySelector<HTMLAnchorElement>('a[href*="/web/product/"]');
@@ -63,6 +138,13 @@ function findGrid(): HTMLElement | null {
 
 const knownKeys = new Set<string>();
 const classification = new Map<string, { medium: Medium; isAppOnly: boolean }>();
+let knownTotalPage: number | null = null;
+
+/** 既に判明している total_page があれば返す(範囲ピッカーが新規取得なしに目盛りを計算できるよう)。
+ * まだ何も取得していない間は null(呼び出し側でコントロールを無効化する)。 */
+export function getKnownTotalPage(): number | null {
+  return knownTotalPage;
+}
 
 function seedKnownKeys(): void {
   document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]').forEach((a) => {
@@ -136,7 +218,8 @@ function scrollToProduct(productKey: string): void {
   (li ?? anchor)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-/** 媒体フィルタを実DOM(元からの30件+注入分)の表示/非表示へ適用する。分類不能なら隠さない(R9)。 */
+/** 媒体フィルタを実DOM(元からの30件+注入分+ピッコマ純正ロード分)の表示/非表示へ適用する。
+ * 未分類の間は安全側で非表示にする(ensureClassified が背後で分類を試みる)。 */
 export function applyFilters(): void {
   const { show, excludeAppOnly } = getState().settings.filters;
   document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]').forEach((a) => {
@@ -145,7 +228,7 @@ export function applyFilters(): void {
     const key = productKeyFromUrl(a.href);
     const info = key ? classification.get(key) : undefined;
     if (!info) {
-      li.style.display = '';
+      li.style.display = 'none';
       return;
     }
     const hidden = !show[info.medium] || (excludeAppOnly && info.isAppOnly);
@@ -153,30 +236,71 @@ export function applyFilters(): void {
   });
 }
 
-/** 初期表示30件を分類できるよう1ページ目を取得し、以後フィルタ変更に追従する。main.tsx から一度だけ呼ぶ。 */
-export function mountRealGridFiltering(): void {
-  if (!getParams()) return;
-  subscribe(applyFilters);
-  void sharedLoader.load(1).then((page) => {
-    if (knownKeys.size === 0) seedKnownKeys();
-    for (const p of page.products) classification.set(String(p.id), classify(p));
-    applyFilters();
-  }).catch(() => {
-    // 取得に失敗しても、素の一覧はそのまま表示され続ける(機能を無効化するだけ)。
+/** 未分類の実DOM要素(ピッコマ純正ロード分など、当モジュールが取得していない商品)を、DOM順の位置から
+ * page_id を逆算して分類する。ピッコマの並び順は一覧APIと同一のため、N番目の要素は必ず ceil(N/30)
+ * ページ目に含まれる。取得できるまでは該当カードを一旦隠す(フィルタの約束を破らない)。 */
+function ensureClassified(): void {
+  const anchors = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]'));
+  anchors.forEach((a, idx) => {
+    const key = productKeyFromUrl(a.href);
+    if (!key || classification.has(key)) return;
+    const li = a.closest('li');
+    if (li) li.style.display = 'none';
+    const pageId = pageIdForIndex(idx + 1, PER_PAGE);
+    void sharedLoader
+      .load(pageId)
+      .then((page) => {
+        for (const p of page.products) classification.set(String(p.id), classify(p));
+        applyFilters();
+      })
+      .catch(() => {
+        // 分類できなくても機能を止めない。取得失敗時は表示のまま維持する(過剰に隠さない)。
+        if (li) li.style.display = '';
+      });
   });
 }
 
-async function runLoadAll(
-  fromPage: number,
+/** 初期表示30件を分類し、以後フィルタ変更・ピッコマ純正ロードの両方に追従する。main.tsx から一度だけ呼ぶ。 */
+export function mountRealGridFiltering(): void {
+  if (!getParams()) return;
+  subscribe(applyFilters);
+  void sharedLoader
+    .load(1)
+    .then((page) => {
+      knownTotalPage = page.total_page;
+      if (knownKeys.size === 0) seedKnownKeys();
+      for (const p of page.products) classification.set(String(p.id), classify(p));
+      applyFilters();
+    })
+    .catch(() => undefined);
+  ensureClassified();
+  const observer = new MutationObserver(() => {
+    try {
+      ensureClassified();
+    } catch {
+      observer.disconnect();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+}
+
+async function runLoad(
+  toPage: number | null, // null = 真の末尾(total_page)まで
   onProgress?: (p: LoadProgress) => void,
   isCancelled: () => boolean = () => false,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const first = await sharedLoader.load(1);
     injectProducts(first.products);
-    onProgress?.({ page: 1, totalPage: first.total_page });
+    const totalPage = first.total_page;
+    const totalCount = first.total_count;
+    knownTotalPage = totalPage;
+    let loadedCount = first.products.length;
+    onProgress?.({ page: 1, totalPage, loadedCount, totalCount });
+
+    const upper = toPage === null ? totalPage : Math.min(toPage, totalPage);
     const pageIds: number[] = [];
-    for (let p = Math.max(2, fromPage); p <= first.total_page; p++) pageIds.push(p);
+    for (let p = 2; p <= upper; p++) pageIds.push(p);
     let cursor = 0;
     const worker = async (): Promise<void> => {
       while (cursor < pageIds.length) {
@@ -184,7 +308,8 @@ async function runLoadAll(
         const pageId = pageIds[cursor++];
         const page = await sharedLoader.load(pageId);
         injectProducts(page.products);
-        onProgress?.({ page: pageId, totalPage: first.total_page });
+        loadedCount += page.products.length;
+        onProgress?.({ page: pageId, totalPage, loadedCount, totalCount });
         if (cursor < pageIds.length) await sleep(150);
       }
     };
@@ -195,24 +320,28 @@ async function runLoadAll(
   }
 }
 
-/** 全ページを本体グリッドへ注入する(スクロールは動かさない)。 */
+/** 真の末尾(total_page)まで全ページを本体グリッドへ注入する(重い。スクロールは動かさない)。 */
 export function loadAll(onProgress?: (p: LoadProgress) => void): RunHandle {
   let cancelled = false;
-  const done = runLoadAll(1, onProgress, () => cancelled);
+  const done = runLoad(null, onProgress, () => cancelled);
   return { cancel: () => (cancelled = true), done };
 }
 
-/** 全ページを注入したうえで、本体グリッドの最下部までスクロールする。 */
-export function jumpToBottom(onProgress?: (p: LoadProgress) => void): RunHandle {
+/** 指定ページまでだけ本体グリッドへ注入する(範囲ピッカー用。全件ロードより軽い)。 */
+export function loadUpTo(targetPage: number, onProgress?: (p: LoadProgress) => void): RunHandle {
   let cancelled = false;
-  const done = runLoadAll(1, onProgress, () => cancelled).then((result) => {
-    if (result.ok) {
-      const grid = findGrid();
-      grid?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }
-    return result;
-  });
+  const done = runLoad(Math.max(1, Math.floor(targetPage)), onProgress, () => cancelled);
   return { cancel: () => (cancelled = true), done };
+}
+
+/**
+ * 「最下部へ」— 今読み込まれている範囲の末尾へスクロールするだけ(API取得は一切しない、軽量・同期)。
+ * このスクロール自体がピッコマ純正の無限スクロールの発火条件に触れるため、ピッコマ自身がさらに
+ * ロードすることがある(想定どおり)。その分は ensureClassified が追って分類・フィルタする。
+ */
+export function jumpToBottom(): void {
+  const grid = findGrid();
+  grid?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' });
 }
 
 /**
@@ -227,12 +356,17 @@ export function jumpToTitle(query: string, onProgress?: (p: LoadProgress) => voi
     if (!q) return { ok: false, error: 'タイトルを入力してください' };
     try {
       let totalPage = 1;
+      let totalCount = 0;
+      let loadedCount = 0;
       for (let p = 1; p <= totalPage; p++) {
         if (cancelled) return { ok: false, error: 'キャンセルされました' };
         const page = await sharedLoader.load(p);
         totalPage = page.total_page;
+        totalCount = page.total_count;
+        knownTotalPage = totalPage;
+        loadedCount += page.products.length;
         injectProducts(page.products);
-        onProgress?.({ page: p, totalPage });
+        onProgress?.({ page: p, totalPage, loadedCount, totalCount });
         const match = page.products.find((item) => item.title.toLowerCase().includes(q));
         if (match) {
           scrollToProduct(String(match.id));
@@ -247,3 +381,4 @@ export function jumpToTitle(query: string, onProgress?: (p: LoadProgress) => voi
   })();
   return { cancel: () => (cancelled = true), done };
 }
+

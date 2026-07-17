@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockSite, bootOnGenrePage, spyClipboard, copiedTexts, makeProducts } from './helpers';
+import { mockSite, bootOnGenrePage, distUserScript, spyClipboard, copiedTexts, makeProducts } from './helpers';
 
 // タイトルジャンプ: 番号ではなくタイトルの部分一致で最初に見つかった作品まで実グリッドへ注入しつつ
 // スクロールする（「N番目」は覚えていないタイトルを名前で探したいという実意図を満たさなかったため置換）。
@@ -92,4 +92,158 @@ test('インポートはファイル選択でも取り込める', async ({ page 
   });
 
   await expect(page.getByTestId('pk-saved-list').getByTestId('pk-card')).toHaveCount(1);
+});
+
+// フィルタの抜け穴修正の回帰テスト: ピッコマ純正の無限スクロールで増えたカード(=当拡張が一切
+// 関与していない、生の <li><a> がDOMに直接現れるケース)にも、DOM順から page_id を逆算して
+// 分類・フィルタが効くことを確認する。
+test('ピッコマ純正ロード相当の未分類カードにもフィルタが効く', async ({ page }) => {
+  const products = makeProducts(31, (i) => (i === 30 ? { is_novel: 1 } : {})); // 31番目だけノベル
+  await mockSite(page, { products, perPage: 30, totalCount: 31 });
+  await page.goto('https://piccoma.com/web/genre/product/list/2/K');
+  // 31件ぶんの生カード(当拡張の injectProducts を経由しない)を先に直接 DOM へ挿入し、
+  // その後にスクリプトを注入する(=ピッコマが先にレンダリング済みの状態を模す)。
+  await page.evaluate((items) => {
+    const ul = document.querySelector('.PCOM-prdTile ul');
+    if (!ul) throw new Error('grid not found');
+    for (const item of items as Array<{ id: number; title: string }>) {
+      const li = document.createElement('li');
+      li.setAttribute('data-product-key', String(item.id)); // テストのロケータ用(実サイトの生カードには無い)
+      const a = document.createElement('a');
+      a.href = `/web/product/${item.id}`;
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'PCOM-prdList_title';
+      const span = document.createElement('span');
+      span.textContent = item.title;
+      titleWrap.appendChild(span);
+      a.appendChild(titleWrap);
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+  }, products.map((p) => ({ id: p.id, title: p.title })));
+  await page.addScriptTag({ content: distUserScript() });
+
+  const novelCard = page.locator('li[data-product-key="500030"]');
+  const mangaCard = page.locator('li[data-product-key="500000"]');
+  // 分類が完了するまでは安全側(非表示)。分類後、既定(全媒体表示)では両方見える。
+  await expect(novelCard).toBeVisible({ timeout: 10000 });
+  await expect(mangaCard).toBeVisible();
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-filter-novel').click(); // ノベルを除外
+
+  await expect(novelCard).toBeHidden();
+  await expect(mangaCard).toBeVisible();
+});
+
+// 保存の取消: 保存一覧の星バッジをもう一度押すと保存が解除される。
+test('保存一覧から星で保存を取り消せる', async ({ page }) => {
+  const products = makeProducts(1);
+  await mockSite(page, { products, perPage: 30, totalCount: 1 });
+  await bootOnGenrePage(page);
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-load-all').click();
+  await page.keyboard.press('Escape');
+  await page.locator('li[data-product-key="500000"]').getByTestId('pk-card-star').click();
+  await page.getByTestId('pk-launch').click();
+  await expect(page.getByTestId('pk-saved-list').getByTestId('pk-card')).toHaveCount(1);
+
+  await page.getByTestId('pk-saved-unstar').click();
+
+  await expect(page.getByTestId('pk-saved-list').getByTestId('pk-card')).toHaveCount(0);
+  await expect(page.getByTestId('pk-saved-list')).toContainText('保存した作品はまだありません');
+});
+
+// 保存一覧の表示切替: グリッド/リスト、列数を変更できる。
+test('保存一覧の表示形式(グリッド/リスト・列数)を切り替えられる', async ({ page }) => {
+  const products = makeProducts(2);
+  await mockSite(page, { products, perPage: 30, totalCount: 2 });
+  await bootOnGenrePage(page);
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-load-all').click();
+  await page.keyboard.press('Escape');
+  await page.locator('li[data-product-key="500000"]').getByTestId('pk-card-star').click();
+  await page.locator('li[data-product-key="500001"]').getByTestId('pk-card-star').click();
+  await page.getByTestId('pk-launch').click();
+
+  const grid = page.locator('[data-testid="pk-saved-list"] .pk-saved-grid');
+  await expect(grid).toHaveAttribute('data-columns', '2');
+  await expect(grid).not.toHaveClass(/pk-saved-grid--list/);
+
+  await page.getByTestId('pk-saved-columns-3').click();
+  await expect(grid).toHaveAttribute('data-columns', '3');
+
+  await page.getByTestId('pk-saved-view-list').click();
+  await expect(grid).toHaveClass(/pk-saved-grid--list/);
+
+  await page.getByTestId('pk-saved-view-grid').click();
+  await expect(grid).not.toHaveClass(/pk-saved-grid--list/);
+});
+
+// 保存カードのコピー: 保存一覧の作品からもタイトルをコピーできる(通常カードと同じ体験)。
+test('保存一覧のカードからもタイトルをコピーできる', async ({ page }) => {
+  const products = makeProducts(1, () => ({ title: '保存済みタイトル' }));
+  await mockSite(page, { products, perPage: 30, totalCount: 1 });
+  await spyClipboard(page);
+  await bootOnGenrePage(page);
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-load-all').click();
+  await page.keyboard.press('Escape');
+  await page.locator('li[data-product-key="500000"]').getByTestId('pk-card-star').click();
+  await page.getByTestId('pk-launch').click();
+
+  await page.getByTestId('pk-saved-copy').click();
+
+  expect(await copiedTexts(page)).toEqual(['保存済みタイトル']);
+});
+
+// 永続キャッシュ: 一度取得したページは保存され、再訪時に同じページを再取得しない。
+test('取得済みページは永続キャッシュされ、再訪時に同じページを再取得しない', async ({ page }) => {
+  const products = makeProducts(60); // 30件/ページ = 2ページ
+  await mockSite(page, { products, perPage: 30, totalCount: 60 });
+
+  let requestCount = 0;
+  page.on('request', (r) => {
+    if (r.url().includes('/web/next_page/list')) requestCount++;
+  });
+
+  await bootOnGenrePage(page);
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-load-all').click();
+  await expect(page.locator('li[data-product-key="500059"]')).toBeAttached();
+  expect(requestCount).toBeGreaterThan(0);
+  await page.waitForTimeout(1200); // 永続キャッシュへの書き込み(デバウンス1秒)を待つ
+
+  await page.reload();
+  await page.addScriptTag({ content: distUserScript() });
+  requestCount = 0;
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-load-all').click();
+  await expect(page.locator('li[data-product-key="500059"]')).toBeAttached();
+
+  expect(requestCount).toBe(0); // 永続キャッシュから復元され、新規APIは叩かない
+});
+
+// ページ範囲ピッカー: 選択したページまでしか注入されない(全件ロードより軽い)。
+test('ページ範囲ピッカーで選択したページまでだけロードされる', async ({ page }) => {
+  const products = makeProducts(300); // 30件/ページ = 10ページ
+  await mockSite(page, { products, perPage: 30, totalCount: 300 });
+  await bootOnGenrePage(page);
+
+  await page.getByTestId('pk-launch').click();
+  const ticks = page.getByTestId('pk-range-tick');
+  await expect(ticks.first()).toBeAttached({ timeout: 10000 });
+
+  const count = await ticks.count();
+  const middleIndex = Math.floor(count / 2);
+  const targetPage = Number(await ticks.nth(middleIndex).textContent());
+  await ticks.nth(middleIndex).click();
+
+  const lastOnTargetPage = 500000 + targetPage * 30 - 1;
+  const firstOnNextPage = 500000 + targetPage * 30;
+  await expect(page.locator(`li[data-product-key="${lastOnTargetPage}"]`)).toBeAttached({ timeout: 10000 });
+  await expect(page.locator(`li[data-product-key="${firstOnNextPage}"]`)).toHaveCount(0);
 });

@@ -79,6 +79,32 @@ export function toggleExcludeAppOnly(): void {
   });
 }
 
+export type SavedViewMode = 'grid' | 'list';
+
+/** 保存一覧の表示設定(グリッド/リスト・列数)。settings.ui は既存の拡張可能フィールドを流用する。 */
+export function getSavedViewMode(): SavedViewMode {
+  return state.settings.ui.savedViewMode === 'list' ? 'list' : 'grid';
+}
+
+export function getSavedGridColumns(): number {
+  const v = state.settings.ui.savedGridColumns;
+  return typeof v === 'number' && v >= 2 && v <= 4 ? v : 2;
+}
+
+export function setSavedViewMode(mode: SavedViewMode): void {
+  persist({
+    ...state,
+    settings: { ...state.settings, ui: { ...state.settings.ui, savedViewMode: mode, updated_at: now() } },
+  });
+}
+
+export function setSavedGridColumns(columns: number): void {
+  persist({
+    ...state,
+    settings: { ...state.settings, ui: { ...state.settings.ui, savedGridColumns: columns, updated_at: now() } },
+  });
+}
+
 export function recordLastViewed(
   genreKey: string,
   item: { product_key: string; title: string; url: string },

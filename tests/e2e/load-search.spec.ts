@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { mockSite, bootOnGenrePage, spyWindowOpen, openedUrls, makeProducts } from './helpers';
 
-// E4: 「最下部へ」でピッコマ本体グリッドへ最終アイテムまで注入される（API はモック、total_page 末尾で停止）。
-test('E4: 最下部へ で最終アイテムまで到達し、末尾を越えて要求しない', async ({ page }) => {
+// E4: 「最下部へ」は API 取得を一切せず、現在ロード済みの範囲の末尾へスクロールするだけ
+// （実運用フィードバックにより再定義: 真の末尾まで取得するのは「全件ロード」/範囲ピッカーの役割）。
+test('E4: 最下部へ は新規APIを叩かず、現在ロード済みの範囲の末尾へスクロールする', async ({ page }) => {
   const products = makeProducts(90); // id 500000..500089、30/ページ = 3ページ
   await mockSite(page, { products, perPage: 30, totalCount: 90 });
 
@@ -16,10 +17,16 @@ test('E4: 最下部へ で最終アイテムまで到達し、末尾を越えて
 
   await bootOnGenrePage(page);
   await page.getByTestId('pk-launch').click();
-  await page.getByTestId('pk-jump-bottom').click();
-
-  await expect(page.locator('li[data-product-key="500089"]')).toBeAttached({ timeout: 10000 });
+  await page.getByTestId('pk-load-all').click(); // まず全件ロード(90件/3ページ)しておく
+  await expect(page.locator('li[data-product-key="500089"]')).toBeAttached();
   expect(Math.max(...requestedPages)).toBeLessThanOrEqual(3); // total_page を越えない
+  const requestCountAfterLoad = requestedPages.length;
+
+  await page.getByTestId('pk-jump-bottom').click();
+  await page.waitForTimeout(200); // スクロールアニメーション猶予
+
+  expect(requestedPages.length).toBe(requestCountAfterLoad); // 最下部へ自体は新規APIを叩かない
+  await expect(page.locator('li[data-product-key="500089"]')).toBeInViewport();
 });
 
 // E5: カードの検索が、設定テンプレートから生成した検索 URL を新規タブ相当で開こうとする。
