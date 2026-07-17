@@ -110,6 +110,7 @@ export function usePikkomaState() {
       store.toggleStar(item),
     [],
   );
+  const deleteAllSaved = useCallback(() => store.deleteAllSaved(), []);
   const copyTitle = useCallback((title: string) => navigator.clipboard?.writeText(title).catch(() => undefined), []);
   const setSavedViewMode = useCallback((mode: store.SavedViewMode) => store.setSavedViewMode(mode), []);
   const setSavedGridColumns = useCallback((columns: number) => store.setSavedGridColumns(columns), []);
@@ -135,6 +136,7 @@ export function usePikkomaState() {
     toggleExcludeAppOnly,
     savedItems: store.getState().saved_items.filter((i) => i.deleted_at === null),
     toggleSavedStar,
+    deleteAllSaved,
     copyTitle,
     savedViewMode: store.getSavedViewMode(),
     savedGridColumns: store.getSavedGridColumns(),

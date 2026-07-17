@@ -189,6 +189,16 @@
 .pk-btn--ghost {
   background: transparent;
 }
+.pk-btn--danger {
+  background: var(--pk-color-danger-600);
+  border-color: var(--pk-color-danger-600);
+  color: var(--pk-color-danger-on);
+}
+.pk-btn--danger:hover {
+  background: var(--pk-color-danger-100);
+  border-color: var(--pk-color-danger-600);
+  color: var(--pk-color-danger-600);
+}
 .pk-btn[disabled] {
   cursor: not-allowed;
   opacity: var(--pk-opacity-disabled);
@@ -268,7 +278,7 @@
   opacity: var(--pk-opacity-disabled);
 }
 
-/* ---- エラーバナー（失敗状態。danger は警告専用でここ以外に使わない） ---- */
+/* ---- エラーバナー（失敗状態。danger は警告/破壊的操作の確認専用で、装飾用途では使わない） ---- */
 .pk-panel__section--error {
   display: flex;
   align-items: center;
@@ -276,6 +286,24 @@
   background: var(--pk-color-danger-100);
   color: var(--pk-color-danger-600);
   font-size: var(--pk-font-size-sm);
+}
+
+/* ---- 破壊的操作の確認バナー(保存一覧の全削除) ---- */
+.pk-confirm-banner {
+  margin: 0 0 var(--pk-space-3);
+  padding: var(--pk-space-3) var(--pk-space-4);
+  border-radius: var(--pk-radius-md);
+  background: var(--pk-color-danger-100);
+}
+.pk-confirm-banner__text {
+  margin: 0 0 var(--pk-space-3);
+  font-size: var(--pk-font-size-sm);
+  color: var(--pk-color-danger-600);
+}
+.pk-confirm-banner__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--pk-space-2);
 }
 .pk-link {
   background: none;
@@ -405,6 +433,12 @@
   font-size: var(--pk-font-size-xs);
   color: var(--pk-color-canvas-text-muted);
 }
+.pk-panel__saved-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  flex: none;
+}
 .pk-saved-view-controls {
   display: flex;
   align-items: center;
@@ -434,6 +468,16 @@
   background: var(--pk-color-accent-100);
   border-color: var(--pk-color-accent-600);
   color: var(--pk-color-accent-800);
+}
+/* 破壊的操作(全削除)だけの特別扱い。常時これだけ危険色を帯びさせておくことで、
+   グリッド/リスト/列数トグルと同列に並んでいても押し間違えにくくする。 */
+.pk-icon-btn--danger {
+  color: var(--pk-color-danger-600);
+  border-color: var(--pk-color-danger-100);
+}
+.pk-icon-btn--danger:hover {
+  background: var(--pk-color-danger-100);
+  border-color: var(--pk-color-danger-600);
 }
 .pk-saved-grid {
   display: grid;

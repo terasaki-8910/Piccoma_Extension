@@ -11,6 +11,7 @@ import {
   GridIcon,
   ListIcon,
   MoreIcon,
+  TrashIcon,
 } from './icons';
 
 const MEDIUM_LABEL: Record<Medium, string> = { manga: '漫画', novel: 'ノベル', webtoon: 'Webtoon' };
@@ -288,51 +289,100 @@ function DataMenu({ state: s }: { state: PikkomaState }) {
 }
 
 function SavedList({ state: s }: { state: PikkomaState }) {
+  const [confirmingDeleteAll, setConfirmingDeleteAll] = useState(false);
+
+  const doDeleteAll = () => {
+    s.deleteAllSaved();
+    setConfirmingDeleteAll(false);
+  };
+
   return (
     <section class="pk-panel__section pk-panel__section--saved" data-testid="pk-saved-list" aria-label="保存作品">
       <div class="pk-panel__saved-header">
         <h3 class="pk-panel__saved-heading">保存一覧（{s.savedItems.length}）</h3>
-        {/* 0件のときは並べ替える対象が無いので表示形式の操作自体を出さない(空状態への雑音になるため)。 */}
+        {/* 0件のときは並べ替える/削除する対象が無いので操作自体を出さない(空状態への雑音になるため)。 */}
         {s.savedItems.length > 0 ? (
-          <div class="pk-saved-view-controls" role="group" aria-label="保存一覧の表示形式">
+          <div class="pk-panel__saved-header-actions">
+            <div class="pk-saved-view-controls" role="group" aria-label="保存一覧の表示形式">
+              <button
+                type="button"
+                class={`pk-icon-btn${s.savedViewMode === 'grid' ? ' is-active' : ''}`}
+                data-testid="pk-saved-view-grid"
+                aria-label="グリッド表示"
+                aria-pressed={s.savedViewMode === 'grid'}
+                onClick={() => s.setSavedViewMode('grid')}
+              >
+                <GridIcon />
+              </button>
+              <button
+                type="button"
+                class={`pk-icon-btn${s.savedViewMode === 'list' ? ' is-active' : ''}`}
+                data-testid="pk-saved-view-list"
+                aria-label="リスト表示"
+                aria-pressed={s.savedViewMode === 'list'}
+                onClick={() => s.setSavedViewMode('list')}
+              >
+                <ListIcon />
+              </button>
+              {s.savedViewMode === 'grid'
+                ? SAVED_GRID_COLUMNS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      class={`pk-size-btn${s.savedGridColumns === n ? ' is-active' : ''}`}
+                      data-testid={`pk-saved-columns-${n}`}
+                      aria-label={`${n}列表示`}
+                      aria-pressed={s.savedGridColumns === n}
+                      onClick={() => s.setSavedGridColumns(n)}
+                    >
+                      {n}
+                    </button>
+                  ))
+                : null}
+            </div>
             <button
               type="button"
-              class={`pk-icon-btn${s.savedViewMode === 'grid' ? ' is-active' : ''}`}
-              data-testid="pk-saved-view-grid"
-              aria-label="グリッド表示"
-              aria-pressed={s.savedViewMode === 'grid'}
-              onClick={() => s.setSavedViewMode('grid')}
+              class="pk-icon-btn pk-icon-btn--danger"
+              data-testid="pk-saved-delete-all-trigger"
+              aria-label="保存一覧を全て削除"
+              aria-expanded={confirmingDeleteAll}
+              onClick={() => setConfirmingDeleteAll(true)}
             >
-              <GridIcon />
+              <TrashIcon />
             </button>
-            <button
-              type="button"
-              class={`pk-icon-btn${s.savedViewMode === 'list' ? ' is-active' : ''}`}
-              data-testid="pk-saved-view-list"
-              aria-label="リスト表示"
-              aria-pressed={s.savedViewMode === 'list'}
-              onClick={() => s.setSavedViewMode('list')}
-            >
-              <ListIcon />
-            </button>
-            {s.savedViewMode === 'grid'
-              ? SAVED_GRID_COLUMNS.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    class={`pk-size-btn${s.savedGridColumns === n ? ' is-active' : ''}`}
-                    data-testid={`pk-saved-columns-${n}`}
-                    aria-label={`${n}列表示`}
-                    aria-pressed={s.savedGridColumns === n}
-                    onClick={() => s.setSavedGridColumns(n)}
-                  >
-                    {n}
-                  </button>
-                ))
-              : null}
           </div>
         ) : null}
       </div>
+
+      {confirmingDeleteAll ? (
+        <div
+          class="pk-confirm-banner"
+          role="alertdialog"
+          aria-label="保存作品を全て削除しますか"
+          data-testid="pk-saved-delete-all-confirm"
+        >
+          <p class="pk-confirm-banner__text">保存した作品を全て削除します。この操作は取り消せません。</p>
+          <div class="pk-confirm-banner__actions">
+            <button
+              type="button"
+              class="pk-btn"
+              data-testid="pk-saved-delete-all-cancel"
+              onClick={() => setConfirmingDeleteAll(false)}
+            >
+              キャンセル
+            </button>
+            <button
+              type="button"
+              class="pk-btn pk-btn--danger"
+              data-testid="pk-saved-delete-all-confirm-yes"
+              onClick={doDeleteAll}
+            >
+              全て削除する
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {s.savedItems.length === 0 ? (
         <p class="pk-panel__saved-empty">保存した作品はまだありません。</p>
       ) : (

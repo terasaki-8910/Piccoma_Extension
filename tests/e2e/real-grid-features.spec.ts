@@ -156,6 +156,35 @@ test('保存一覧から星で保存を取り消せる', async ({ page }) => {
   await expect(page.getByTestId('pk-saved-list')).toContainText('保存した作品はまだありません');
 });
 
+// 保存一覧の全削除: 確認を経て一括削除でき、キャンセルすれば何も消えない。
+test('保存一覧を全て削除できる(確認あり、キャンセルもできる)', async ({ page }) => {
+  const products = makeProducts(2);
+  await mockSite(page, { products, perPage: 30, totalCount: 2 });
+  await bootOnGenrePage(page);
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-load-all').click();
+  await page.keyboard.press('Escape');
+  await page.locator('li[data-product-key="500000"]').getByTestId('pk-card-star').click();
+  await page.locator('li[data-product-key="500001"]').getByTestId('pk-card-star').click();
+  await page.getByTestId('pk-launch').click();
+  await expect(page.getByTestId('pk-saved-list').getByTestId('pk-card')).toHaveCount(2);
+
+  // キャンセルでは何も消えない。
+  await page.getByTestId('pk-saved-delete-all-trigger').click();
+  await expect(page.getByTestId('pk-saved-delete-all-confirm')).toBeVisible();
+  await page.getByTestId('pk-saved-delete-all-cancel').click();
+  await expect(page.getByTestId('pk-saved-delete-all-confirm')).toHaveCount(0);
+  await expect(page.getByTestId('pk-saved-list').getByTestId('pk-card')).toHaveCount(2);
+
+  // 確認して実行すると全て消え、空状態になる(0件なので操作自体も消える)。
+  await page.getByTestId('pk-saved-delete-all-trigger').click();
+  await page.getByTestId('pk-saved-delete-all-confirm-yes').click();
+  await expect(page.getByTestId('pk-saved-list').getByTestId('pk-card')).toHaveCount(0);
+  await expect(page.getByTestId('pk-saved-list')).toContainText('保存した作品はまだありません');
+  await expect(page.getByTestId('pk-saved-delete-all-trigger')).toHaveCount(0);
+});
+
 // 保存一覧の表示切替: グリッド/リスト、列数を変更できる。
 test('保存一覧の表示形式(グリッド/リスト・列数)を切り替えられる', async ({ page }) => {
   const products = makeProducts(2);
