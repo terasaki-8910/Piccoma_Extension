@@ -13,7 +13,7 @@ Generated artifacts (code, comments, docs, commit messages, UI copy) default to 
 Change here to override per project. The language I chat in is separate and unaffected.
 
 ## Commands
-- Tests: `pnpm test`      (vitest: ユニット + バックエンド契約) / `pnpm test:e2e` (Playwright: DOM フィクスチャ)
+- Tests: `pnpm test`      (vitest: ユニット + インポート/エクスポート) / `pnpm test:e2e` (Playwright: DOM フィクスチャ)
 - Lint:  `pnpm lint`      (eslint: no-emoji + design-tokens-only + jsx-a11y のカスタム構成)
 - Build: `pnpm build`     (vite + vite-plugin-monkey → 単一 dist/*.user.js)
 
