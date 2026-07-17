@@ -304,3 +304,80 @@ test('showSaveFilePicker が失敗してもダウンロードへフォールバ�
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^pikkoma-export-\d+\.json$/);
 });
+
+// 初回表示分(=ピッコマがサーバレンダ済みで最初からDOMにある実カード)にもフィルタが効くことの回帰テスト。
+// 以前は mount 時の初回取得が分類マップだけ更新し、DOM の data-pk-medium タグ付けを行っていなかったため、
+// 「全件ロード」等のボタンを一度も押していない初期表示カードはフィルタを無視して表示され続けていた。
+test('ボタン操作なしでも初回表示カードにフィルタが効く', async ({ page }) => {
+  const products = makeProducts(2, (i) => (i === 1 ? { is_smartoon: 1 } : {})); // 0=漫画, 1=Webtoon
+  await mockSite(page, { products, perPage: 30, totalCount: 2 });
+  await page.goto('https://piccoma.com/web/genre/product/list/2/K');
+  // ピッコマがサーバレンダ済みの初期カードを模す(当拡張の injectProducts を一切経由しない)。
+  await page.evaluate((items) => {
+    const ul = document.querySelector('.PCOM-prdTile ul');
+    if (!ul) throw new Error('grid not found');
+    for (const item of items as Array<{ id: number; title: string }>) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `/web/product/${item.id}`;
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'PCOM-prdList_title';
+      const span = document.createElement('span');
+      span.textContent = item.title;
+      titleWrap.appendChild(span);
+      a.appendChild(titleWrap);
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+  }, products.map((p) => ({ id: p.id, title: p.title })));
+  await page.addScriptTag({ content: distUserScript() });
+
+  const webtoonCard = page.locator('li').filter({ has: page.locator('a[href="/web/product/500001"]') });
+  await expect(webtoonCard).toBeVisible({ timeout: 10000 }); // 分類完了まで待つ(既定は全媒体表示)
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-filter-webtoon').click(); // 全件ロード等のボタンには一切触れない
+
+  await expect(webtoonCard).toBeHidden();
+});
+
+// 保存一覧のリストモードで星とコピーが重ならず、両方とも個別に操作できること
+// (以前はグリッド用のサムネイル重畳をそのまま流用しており、小さいサムネイル上で重なって押せなかった)。
+test('保存一覧のリスト表示で星とコピーが重ならず両方押せる', async ({ page }) => {
+  const products = makeProducts(1, () => ({ title: 'リストモード確認用' }));
+  await mockSite(page, { products, perPage: 30, totalCount: 1 });
+  await spyClipboard(page);
+  await bootOnGenrePage(page);
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-load-all').click();
+  await page.keyboard.press('Escape');
+  await page.locator('li[data-product-key="500000"]').getByTestId('pk-card-star').click();
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-saved-view-list').click();
+
+  const copyBtn = page.getByTestId('pk-saved-copy-list');
+  const unstarBtn = page.getByTestId('pk-saved-unstar-list');
+  await expect(copyBtn).toBeVisible();
+  await expect(unstarBtn).toBeVisible();
+
+  await copyBtn.click();
+  expect(await copiedTexts(page)).toEqual(['リストモード確認用']);
+
+  await unstarBtn.click();
+  await expect(page.getByTestId('pk-saved-list').getByTestId('pk-card')).toHaveCount(0);
+});
+
+// ⋮メニューのポップオーバーがパネル幅からはみ出さない(見切れない)ことの回帰テスト。
+test('⋮メニューがパネル内に収まる', async ({ page }) => {
+  await mockSite(page, { products: [], perPage: 30, totalCount: 0 });
+  await bootOnGenrePage(page);
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-data-menu-trigger').click();
+
+  const panelBox = await page.getByTestId('pk-panel').boundingBox();
+  const menuBox = await page.getByTestId('pk-data-menu').boundingBox();
+  if (!panelBox || !menuBox) throw new Error('bounding box not available');
+  expect(menuBox.x).toBeGreaterThanOrEqual(panelBox.x - 1); // 1pxの丸め誤差を許容
+});

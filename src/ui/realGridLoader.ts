@@ -256,6 +256,35 @@ export function applyFilters(): void {
   root.toggleAttribute('data-pk-hide-apponly', excludeAppOnly);
 }
 
+/**
+ * 分類結果を classification マップへ記録し、対応する実DOMの <li> へ data-pk-medium/data-pk-apponly を
+ * 付与する。マップ更新だけでは CSS 属性方式のフィルタは効かない(DOM側のタグ付けが無いと
+ * body[data-pk-hide-*] のセレクタが対象を拾えない) -- 初期表示30件がフィルタを無視していたバグの原因は
+ * まさにこれで、mount 時の初回取得がマップだけ更新して DOM 側を更新していなかった。分類・タグ付けの
+ * 経路をここへ一本化する(以前は ensureClassified の解決ハンドラにだけこのロジックがあり、mount 時の
+ * 初回取得は独自の簡略版でマップ更新のみだった)。
+ * a[href*="..."] の部分一致は ID の桁が異なる別商品に誤爆し得るため、productKeyFromUrl による厳密な
+ * 境界一致で照合する。
+ */
+function tagClassifiedProducts(products: RealGridProduct[]): void {
+  const byKey = new Map<string, RealGridProduct>();
+  for (const p of products) byKey.set(String(p.id), p);
+  document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]').forEach((a) => {
+    const key = productKeyFromUrl(a.href);
+    if (!key) return;
+    const p = byKey.get(key);
+    if (!p) return;
+    const li = a.closest('li');
+    if (!li) return;
+    const info = classify(p);
+    classification.set(key, info);
+    li.removeAttribute('data-pk-pending');
+    li.setAttribute('data-pk-medium', info.medium);
+    if (info.isAppOnly) li.setAttribute('data-pk-apponly', '1');
+    else li.removeAttribute('data-pk-apponly');
+  });
+}
+
 /** 未分類の実DOM要素(ピッコマ純正ロード分など、当モジュールが取得していない商品)を、DOM順の位置から
  * page_id を逆算して分類する。ピッコマの並び順は一覧APIと同一のため、N番目の要素は必ず ceil(N/30)
  * ページ目に含まれる。取得できるまでは data-pk-pending を付けて一旦隠す(フィルタの約束を破らない)。 */
@@ -269,18 +298,7 @@ function ensureClassified(): void {
     const pageId = pageIdForIndex(idx + 1, PER_PAGE);
     void sharedLoader
       .load(pageId)
-      .then((page) => {
-        for (const p of page.products) {
-          const info = classify(p);
-          classification.set(String(p.id), info);
-          const matchAnchor = document.querySelector<HTMLAnchorElement>(`a[href*="/web/product/${p.id}"]`);
-          const matchLi = matchAnchor?.closest('li');
-          if (!matchLi) continue;
-          matchLi.removeAttribute('data-pk-pending');
-          matchLi.setAttribute('data-pk-medium', info.medium);
-          if (info.isAppOnly) matchLi.setAttribute('data-pk-apponly', '1');
-        }
-      })
+      .then((page) => tagClassifiedProducts(page.products))
       .catch(() => {
         // 分類できなくても機能を止めない。取得失敗時は表示のまま維持する(過剰に隠さない)。
         if (li) li.removeAttribute('data-pk-pending');
@@ -298,7 +316,7 @@ export function mountRealGridFiltering(): void {
     .then((page) => {
       knownTotalPage = page.total_page;
       if (knownKeys.size === 0) seedKnownKeys();
-      for (const p of page.products) classification.set(String(p.id), classify(p));
+      tagClassifiedProducts(page.products);
       applyFilters();
     })
     .catch(() => undefined);

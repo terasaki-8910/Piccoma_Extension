@@ -349,8 +349,24 @@ function SavedList({ state: s }: { state: PikkomaState }) {
 function SavedCard({ item, state: s }: { item: SavedItem; state: PikkomaState }) {
   const [copied, setCopied] = useState(false);
 
+  const unstar = () =>
+    s.toggleSavedStar({
+      product_key: item.product_key,
+      list_type: item.list_type,
+      title: item.title,
+      url: item.url,
+      thumbnail_url: item.thumbnail_url,
+    });
+  const copy = () => {
+    void s.copyTitle(item.title);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
   return (
     <article class="pk-card" data-testid="pk-card" data-product-key={item.product_key}>
+      {/* サムネイル重畳: グリッド表示専用(CSSでリスト表示では隠す)。サムネイルが小さいリスト表示では
+          星/コピーが重なって押せなくなるため、下の pk-card__list-actions を別途用意する。 */}
       <div class="pk-card__thumb">
         <a href={item.url} target="_blank" rel="noopener">
           {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" /> : null}
@@ -361,15 +377,7 @@ function SavedCard({ item, state: s }: { item: SavedItem; state: PikkomaState })
           data-testid="pk-saved-unstar"
           aria-pressed="true"
           aria-label="お気に入りから外す"
-          onClick={() =>
-            s.toggleSavedStar({
-              product_key: item.product_key,
-              list_type: item.list_type,
-              title: item.title,
-              url: item.url,
-              thumbnail_url: item.thumbnail_url,
-            })
-          }
+          onClick={unstar}
         >
           <StarFilledIcon />
         </button>
@@ -378,11 +386,7 @@ function SavedCard({ item, state: s }: { item: SavedItem; state: PikkomaState })
           class="pk-overlay__badge pk-overlay__badge--copy"
           data-testid="pk-saved-copy"
           aria-label="タイトルをコピー"
-          onClick={() => {
-            void s.copyTitle(item.title);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1200);
-          }}
+          onClick={copy}
         >
           {copied ? <CheckIcon /> : <CopyIcon />}
         </button>
@@ -393,6 +397,29 @@ function SavedCard({ item, state: s }: { item: SavedItem; state: PikkomaState })
             {item.title}
           </a>
         </p>
+      </div>
+      {/* リスト表示専用のアクション列(CSSでグリッド表示では隠す)。行の上端に固定配置し、
+          タイトルが2-3行に伸びても位置がぶれないようにする(ui.md の可変高ルール)。 */}
+      <div class="pk-card__list-actions">
+        <button
+          type="button"
+          class="pk-overlay__badge pk-overlay__badge--star is-active"
+          data-testid="pk-saved-unstar-list"
+          aria-pressed="true"
+          aria-label="お気に入りから外す"
+          onClick={unstar}
+        >
+          <StarFilledIcon />
+        </button>
+        <button
+          type="button"
+          class="pk-overlay__badge pk-overlay__badge--copy"
+          data-testid="pk-saved-copy-list"
+          aria-label="タイトルをコピー"
+          onClick={copy}
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
+        </button>
       </div>
     </article>
   );

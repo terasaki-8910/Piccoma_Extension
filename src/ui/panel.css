@@ -454,18 +454,49 @@
 }
 .pk-saved-grid--list .pk-card {
   flex-direction: row;
-  align-items: center;
+  /* 中央寄せにすると、タイトルが2-3行に伸びるほどアクション列が行の中心へ流れて位置がぶれる
+     (ui.md の可変高ルール)。上端基準に固定する。 */
+  align-items: flex-start;
 }
 .pk-saved-grid--list .pk-card__thumb {
   width: 48px;
   aspect-ratio: 3 / 4;
   flex: none;
 }
+/* リストモードのサムネイルは小さく、★/コピーを重畳する余地が無い(重なって押せなくなる)。
+   サムネイル重畳は隠し、代わりに行末の固定アクション列(.pk-card__list-actions)を使う。 */
+.pk-saved-grid--list .pk-card__thumb .pk-overlay__badge {
+  display: none;
+}
 .pk-saved-grid--list .pk-card__body {
   padding: var(--pk-space-2) var(--pk-space-3);
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .pk-saved-grid--list .pk-card__title {
   -webkit-line-clamp: 2;
+}
+.pk-card__list-actions {
+  display: none;
+}
+.pk-saved-grid--list .pk-card__list-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-1);
+  flex: none;
+  align-self: flex-start;
+  padding: var(--pk-space-2);
+}
+.pk-card__list-actions .pk-overlay__badge {
+  position: static;
+  background: var(--pk-color-card-bg);
+  border: 1px solid var(--pk-color-card-border);
+  color: var(--pk-color-canvas-text-muted);
+}
+.pk-card__list-actions .pk-overlay__badge.is-active {
+  color: var(--pk-color-accent-on-bright);
+  background: var(--pk-color-accent-bright);
+  border-color: var(--pk-color-accent-bright);
 }
 /* ---- データメニュー（エクスポート/インポートをヘッダの「⋮」1箇所へ集約）----
  * 以前は footer の常時表示ボタンと離れた io セクションのテキスト貼り付けに分散しており、
@@ -473,6 +504,10 @@
  */
 .pk-data-menu {
   position: relative;
+  /* トリガーは .pk-panel__close を再利用しているため、そちらの margin-left:auto は
+     ラッパーであるこの要素には効かない(ヘッダーの実際のflex子はこの div)。ここで
+     直接右寄せする(×ボタンのすぐ左に来るようにする)。 */
+  margin-left: auto;
 }
 .pk-data-menu__popover {
   position: absolute;
