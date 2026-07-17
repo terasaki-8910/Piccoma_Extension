@@ -163,9 +163,11 @@ export async function doExportFile(): Promise<void> {
       await writable.write(json);
       await writable.close();
       return;
-    } catch {
-      // ユーザーがキャンセルした場合等はフォールバックしない(明示的な取消として扱う)。
-      return;
+    } catch (e) {
+      // ユーザーが保存先ダイアログをキャンセルした場合(AbortError)だけは明示的な取消として何もしない。
+      // それ以外のエラー(例: ユーザースクリプトのサンドボックス化された実行コンテキストで
+      // showSaveFilePicker 自体が使えない等)は、以前は誤って握りつぶしていた -- 下のフォールバックへ進む。
+      if (e instanceof DOMException && e.name === 'AbortError') return;
     }
   }
   const blob = new Blob([json], { type: 'application/json' });

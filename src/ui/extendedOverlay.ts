@@ -49,6 +49,15 @@ function titleFromAnchor(anchor: HTMLAnchorElement): string {
   return anchor.getAttribute('aria-label') ?? anchor.title ?? '';
 }
 
+/**
+ * サムネイルURL。lazysizes 由来のカード(recon確認済み)は遅延ロード前だと src がプレースホルダの
+ * ことがあるため data-original を優先し、無ければ src にフォールバックする。
+ */
+function thumbnailFromAnchor(anchor: HTMLAnchorElement): string {
+  const img = anchor.querySelector('img');
+  return img?.getAttribute('data-original') || img?.getAttribute('src') || '';
+}
+
 function decorateAnchor(anchor: HTMLAnchorElement, productKey: string): void {
   anchor.setAttribute(PROCESSED_ATTR, '1');
   const container = anchor.parentElement ?? anchor;
@@ -120,6 +129,7 @@ function decorateAnchor(anchor: HTMLAnchorElement, productKey: string): void {
       list_type: 'favorite',
       title: titleFromAnchor(anchor),
       url: anchor.href,
+      thumbnail_url: thumbnailFromAnchor(anchor),
     });
   });
 

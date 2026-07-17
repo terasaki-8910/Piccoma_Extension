@@ -10,6 +10,7 @@ import {
   CheckIcon,
   GridIcon,
   ListIcon,
+  MoreIcon,
 } from './icons';
 
 const MEDIUM_LABEL: Record<Medium, string> = { manga: '漫画', novel: 'ノベル', webtoon: 'Webtoon' };
@@ -38,8 +39,6 @@ export function App() {
 }
 
 function Panel({ state: s }: { state: PikkomaState }) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   useLayoutEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') s.closePanel();
@@ -56,6 +55,7 @@ function Panel({ state: s }: { state: PikkomaState }) {
           <span class="pk-status__dot pk-status__dot--done" aria-hidden="true" />
           <span>ローカル保存</span>
         </div>
+        <DataMenu state={s} />
         <button type="button" class="pk-panel__close" aria-label="パネルを閉じる" onClick={s.closePanel}>
           <CloseIcon />
         </button>
@@ -84,7 +84,7 @@ function Panel({ state: s }: { state: PikkomaState }) {
               aria-pressed={s.appState.settings.filters.excludeAppOnly}
               onClick={s.toggleExcludeAppOnly}
             >
-              アプリ限定を除外
+              アプリ限定除外
             </button>
           </div>
         </div>
@@ -167,54 +167,122 @@ function Panel({ state: s }: { state: PikkomaState }) {
         ) : null}
 
         <SavedList state={s} />
+      </div>
+    </div>
+  );
+}
 
-        <div class="pk-panel__io">
-          <label class="pk-io__field">
-            <span>エクスポート出力</span>
-            <textarea class="pk-io__textarea" data-testid="pk-export-output" readOnly value={s.exportOutput} />
-          </label>
-          <label class="pk-io__field">
-            <span>インポート貼り付け</span>
+/**
+ * エクスポート/インポート(ファイル/テキスト)をヘッダの「⋮」配下1箇所にまとめたポップオーバー。
+ * 以前は footer の常時表示ボタンと、離れた io セクションのテキスト貼り付けに分散しており、
+ * 「同じ機能なのに置き場所がバラバラ」という指摘への対応。
+ */
+function DataMenu({ state: s }: { state: PikkomaState }) {
+  const [open, setOpen] = useState(false);
+  const [textImportOpen, setTextImportOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      // Shadow DOM をまたぐイベントは e.target がシャドウホストへ再ターゲティングされ、
+      // .contains() でのシャドウ内部要素判定が効かない。composedPath() で実際のクリック経路を見る。
+      const path = e.composedPath();
+      if (menuRef.current && path.includes(menuRef.current)) return;
+      if (triggerRef.current && path.includes(triggerRef.current)) return;
+      setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [open]);
+
+  return (
+    <div class="pk-data-menu">
+      <button
+        ref={triggerRef}
+        type="button"
+        class="pk-panel__close"
+        data-testid="pk-data-menu-trigger"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="エクスポート/インポート"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <MoreIcon />
+      </button>
+      {open ? (
+        <div ref={menuRef} class="pk-data-menu__popover" role="menu" data-testid="pk-data-menu">
+          <button type="button" class="pk-data-menu__item" data-testid="pk-export" onClick={s.doExport}>
+            エクスポート
+          </button>
+          {s.exportOutput ? (
             <textarea
               class="pk-io__textarea"
-              data-testid="pk-import-input"
-              placeholder="JSON を貼り付け"
-              value={s.importText}
-              onInput={(e) => s.setImportText((e.target as HTMLTextAreaElement).value)}
+              data-testid="pk-export-output"
+              readOnly
+              value={s.exportOutput}
             />
-          </label>
-          {s.importError ? <p class="pk-io__error">{s.importError}</p> : null}
-          <button type="button" class="pk-btn pk-btn--primary" data-testid="pk-import-apply" onClick={s.doImportText}>
-            取り込み
-          </button>
-        </div>
-      </div>
+          ) : null}
 
-      <footer class="pk-panel__footer">
-        <button type="button" class="pk-btn pk-btn--ghost" data-testid="pk-export" onClick={s.doExport}>
-          エクスポート
-        </button>
-        <button
-          type="button"
-          class="pk-btn pk-btn--ghost"
-          data-testid="pk-import-file-trigger"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          インポート
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,application/json"
-          data-testid="pk-import-file-input"
-          style={{ display: 'none' }}
-          onChange={(e) => {
-            const file = (e.target as HTMLInputElement).files?.[0];
-            if (file) void s.doImportFile(file);
-            (e.target as HTMLInputElement).value = '';
-          }}
-        />
-      </footer>
+          <button
+            type="button"
+            class="pk-data-menu__item"
+            data-testid="pk-import-file-trigger"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            インポート（ファイル）
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            data-testid="pk-import-file-input"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = (e.target as HTMLInputElement).files?.[0];
+              if (file) void s.doImportFile(file);
+              (e.target as HTMLInputElement).value = '';
+            }}
+          />
+
+          <button
+            type="button"
+            class="pk-data-menu__item"
+            data-testid="pk-import-text-toggle"
+            aria-expanded={textImportOpen}
+            onClick={() => setTextImportOpen((v) => !v)}
+          >
+            テキストから取り込み
+          </button>
+          {textImportOpen ? (
+            <div class="pk-data-menu__expand">
+              <textarea
+                class="pk-io__textarea"
+                data-testid="pk-import-input"
+                placeholder="JSON を貼り付け"
+                value={s.importText}
+                onInput={(e) => s.setImportText((e.target as HTMLTextAreaElement).value)}
+              />
+              <button
+                type="button"
+                class="pk-btn pk-btn--primary"
+                data-testid="pk-import-apply"
+                onClick={s.doImportText}
+              >
+                取り込み
+              </button>
+            </div>
+          ) : null}
+          {s.importError ? <p class="pk-io__error">{s.importError}</p> : null}
+          {s.importSuccess ? (
+            <p class="pk-io__success" data-testid="pk-import-success">
+              取り込みました
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

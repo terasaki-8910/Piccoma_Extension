@@ -146,10 +146,16 @@
 .pk-chip:hover {
   border-color: var(--pk-color-accent-600);
 }
+/* 媒体フィルタ4チップはパネル幅ぎりぎりで折り返すため、この節だけ横パディングを詰めて1段に収める
+   （高さ=タッチターゲットは touch-min のまま変えない）。 */
+.pk-panel__section--filters .pk-chip {
+  padding-left: var(--pk-space-3);
+  padding-right: var(--pk-space-3);
+}
 .pk-chip.is-active {
-  background: var(--pk-color-accent-100);
-  border-color: var(--pk-color-accent-600);
-  color: var(--pk-color-accent-800);
+  background: var(--pk-color-accent-bright);
+  border-color: var(--pk-color-accent-bright);
+  color: var(--pk-color-accent-on-bright);
 }
 .pk-chip--ghost {
   color: var(--pk-color-canvas-text-muted);
@@ -171,13 +177,14 @@
   border-color: var(--pk-color-accent-600);
 }
 .pk-btn--primary {
-  background: var(--pk-color-accent-600);
-  border-color: var(--pk-color-accent-600);
-  color: var(--pk-color-accent-on);
+  background: var(--pk-color-accent-bright);
+  border-color: var(--pk-color-accent-bright);
+  color: var(--pk-color-accent-on-bright);
 }
 .pk-btn--primary:hover {
   background: var(--pk-color-accent-700);
   border-color: var(--pk-color-accent-700);
+  color: var(--pk-color-accent-on);
 }
 .pk-btn--ghost {
   background: transparent;
@@ -368,8 +375,8 @@
   bottom: var(--pk-size-overlay-badge-inset);
   padding: var(--pk-space-1) var(--pk-space-2);
   border-radius: var(--pk-radius-sm);
-  background: var(--pk-color-accent-600);
-  color: var(--pk-color-accent-on);
+  background: var(--pk-color-accent-bright);
+  color: var(--pk-color-accent-on-bright);
   font-size: var(--pk-font-size-xs);
   font-weight: var(--pk-font-weight-medium);
 }
@@ -460,27 +467,47 @@
 .pk-saved-grid--list .pk-card__title {
   -webkit-line-clamp: 2;
 }
-.pk-panel__footer {
-  flex: none;
+/* ---- データメニュー（エクスポート/インポートをヘッダの「⋮」1箇所へ集約）----
+ * 以前は footer の常時表示ボタンと離れた io セクションのテキスト貼り付けに分散しており、
+ * 「同じ機能なのに置き場所がバラバラ」という指摘への対応。Chrome 等のオーバーフローメニューに倣う。
+ */
+.pk-data-menu {
+  position: relative;
+}
+.pk-data-menu__popover {
+  position: absolute;
+  top: calc(100% + var(--pk-space-2));
+  right: 0;
+  width: 260px;
+  max-width: 80vw;
   display: flex;
+  flex-direction: column;
   gap: var(--pk-space-2);
-  padding: var(--pk-space-3) var(--pk-space-5);
-  border-top: 1px solid var(--pk-color-card-border);
+  padding: var(--pk-space-3);
+  border-radius: var(--pk-radius-md);
+  background: var(--pk-color-card-bg);
+  color: var(--pk-color-canvas-text);
+  box-shadow: var(--pk-shadow-panel);
+  z-index: 1;
 }
-.pk-panel__io {
-  flex: none;
+.pk-data-menu__item {
+  min-height: var(--pk-size-touch-min);
+  padding: 0 var(--pk-space-3);
+  border-radius: var(--pk-radius-md);
+  border: 1px solid var(--pk-color-card-border);
+  background: var(--pk-color-card-bg);
+  color: var(--pk-color-canvas-text);
+  font-size: var(--pk-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.pk-data-menu__item:hover {
+  border-color: var(--pk-color-accent-600);
+}
+.pk-data-menu__expand {
   display: flex;
   flex-direction: column;
-  gap: var(--pk-space-3);
-  padding: var(--pk-space-4) var(--pk-space-5);
-  border-top: 1px solid var(--pk-color-card-border);
-}
-.pk-io__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pk-space-1);
-  font-size: var(--pk-font-size-xs);
-  color: var(--pk-color-canvas-text-muted);
+  gap: var(--pk-space-2);
 }
 .pk-io__textarea {
   min-height: 3.5em;
@@ -496,6 +523,11 @@
 .pk-io__error {
   margin: 0;
   color: var(--pk-color-danger-600);
+  font-size: var(--pk-font-size-xs);
+}
+.pk-io__success {
+  margin: 0;
+  color: var(--pk-color-canvas-text-muted);
   font-size: var(--pk-font-size-xs);
 }
 

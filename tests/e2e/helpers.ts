@@ -92,6 +92,14 @@ export async function copiedTexts(page: Page): Promise<string[]> {
 
 /** 一覧に居る状態を作り、ビルド済み userscript を注入する。 */
 export async function bootOnGenrePage(page: Page): Promise<void> {
+  // Playwright 内蔵の実 Chromium は showSaveFilePicker を持つため、エクスポート操作が実際の
+  // ネイティブ保存ダイアログを開こうとしてテストがハングする。未対応環境(Safari/一部の
+  // ユーザースクリプトのサンドボックス化されたコンテキスト等)を模して無効化し、
+  // Blob+<a download> フォールバック経路を決定的にテストできるようにする。
+  await page.addInitScript(() => {
+    // showSaveFilePicker は Window.prototype 由来のため delete では消えない。直接上書きする。
+    Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true });
+  });
   await page.goto(GENRE_URL);
   await page.addScriptTag({ content: distUserScript() });
 }

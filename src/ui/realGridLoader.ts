@@ -157,10 +157,12 @@ function classify(item: RealGridProduct): { medium: Medium; isAppOnly: boolean }
   return { medium: classifyMedium(item), isAppOnly: item.is_appOnly === 1 };
 }
 
-function buildCardLi(item: RealGridProduct): HTMLLIElement {
+function buildCardLi(item: RealGridProduct, cls: { medium: Medium; isAppOnly: boolean }): HTMLLIElement {
   const li = document.createElement('li');
   li.setAttribute('data-pk-injected', '1');
   li.setAttribute('data-product-key', String(item.id));
+  li.setAttribute('data-pk-medium', cls.medium);
+  if (cls.isAppOnly) li.setAttribute('data-pk-apponly', '1');
   const a = document.createElement('a');
   a.href = `/web/product/${item.id}`;
 
@@ -203,10 +205,11 @@ function injectProducts(products: RealGridProduct[]): void {
   const frag = document.createDocumentFragment();
   for (const p of products) {
     const key = String(p.id);
-    classification.set(key, classify(p));
+    const info = classify(p);
+    classification.set(key, info);
     if (knownKeys.has(key)) continue;
     knownKeys.add(key);
-    frag.appendChild(buildCardLi(p));
+    frag.appendChild(buildCardLi(p, info));
   }
   grid.appendChild(frag);
   applyFilters();
@@ -218,44 +221,69 @@ function scrollToProduct(productKey: string): void {
   (li ?? anchor)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+let lightDomFilterStylesInjected = false;
+
+/**
+ * フィルタ用の CSS を実ページ(ライトDOM、Shadow DOM の外)へ一度だけ注入する。panel.css/tokens.css は
+ * Shadow DOM 内にしか効かずピッコマ本体カードへ届かないため、意図的に別の <style> を document.head へ
+ * 追加する。属性セレクタでの一括表示/非表示により、フィルタ切替のたびに大量の <li> を1件ずつ JS で
+ * 走査・書き換える必要がなくなる(全件ロードで数千〜1万9千件になっても切替が重くならない)。
+ */
+function ensureLightDomFilterStyles(): void {
+  if (lightDomFilterStylesInjected) return;
+  lightDomFilterStylesInjected = true;
+  const style = document.createElement('style');
+  style.setAttribute('data-pk-filter-styles', '1');
+  style.textContent = [
+    'li[data-pk-pending="1"] { display: none !important; }',
+    'body[data-pk-hide-manga] li[data-pk-medium="manga"] { display: none !important; }',
+    'body[data-pk-hide-novel] li[data-pk-medium="novel"] { display: none !important; }',
+    'body[data-pk-hide-webtoon] li[data-pk-medium="webtoon"] { display: none !important; }',
+    'body[data-pk-hide-apponly] li[data-pk-apponly="1"] { display: none !important; }',
+  ].join('\n');
+  document.head.appendChild(style);
+}
+
 /** 媒体フィルタを実DOM(元からの30件+注入分+ピッコマ純正ロード分)の表示/非表示へ適用する。
- * 未分類の間は安全側で非表示にする(ensureClassified が背後で分類を試みる)。 */
+ * body の真偽属性を4つ切り替えるだけ(O(1))。実際の表示/非表示は CSS 属性セレクタ
+ * (ensureLightDomFilterStyles)がブラウザ側で処理するため、要素数が多くても切替は軽い。 */
 export function applyFilters(): void {
   const { show, excludeAppOnly } = getState().settings.filters;
-  document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]').forEach((a) => {
-    const li = a.closest('li');
-    if (!li) return;
-    const key = productKeyFromUrl(a.href);
-    const info = key ? classification.get(key) : undefined;
-    if (!info) {
-      li.style.display = 'none';
-      return;
-    }
-    const hidden = !show[info.medium] || (excludeAppOnly && info.isAppOnly);
-    li.style.display = hidden ? 'none' : '';
-  });
+  const root = document.body;
+  root.toggleAttribute('data-pk-hide-manga', !show.manga);
+  root.toggleAttribute('data-pk-hide-novel', !show.novel);
+  root.toggleAttribute('data-pk-hide-webtoon', !show.webtoon);
+  root.toggleAttribute('data-pk-hide-apponly', excludeAppOnly);
 }
 
 /** 未分類の実DOM要素(ピッコマ純正ロード分など、当モジュールが取得していない商品)を、DOM順の位置から
  * page_id を逆算して分類する。ピッコマの並び順は一覧APIと同一のため、N番目の要素は必ず ceil(N/30)
- * ページ目に含まれる。取得できるまでは該当カードを一旦隠す(フィルタの約束を破らない)。 */
+ * ページ目に含まれる。取得できるまでは data-pk-pending を付けて一旦隠す(フィルタの約束を破らない)。 */
 function ensureClassified(): void {
   const anchors = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]'));
   anchors.forEach((a, idx) => {
     const key = productKeyFromUrl(a.href);
     if (!key || classification.has(key)) return;
     const li = a.closest('li');
-    if (li) li.style.display = 'none';
+    if (li && !li.hasAttribute('data-pk-medium')) li.setAttribute('data-pk-pending', '1');
     const pageId = pageIdForIndex(idx + 1, PER_PAGE);
     void sharedLoader
       .load(pageId)
       .then((page) => {
-        for (const p of page.products) classification.set(String(p.id), classify(p));
-        applyFilters();
+        for (const p of page.products) {
+          const info = classify(p);
+          classification.set(String(p.id), info);
+          const matchAnchor = document.querySelector<HTMLAnchorElement>(`a[href*="/web/product/${p.id}"]`);
+          const matchLi = matchAnchor?.closest('li');
+          if (!matchLi) continue;
+          matchLi.removeAttribute('data-pk-pending');
+          matchLi.setAttribute('data-pk-medium', info.medium);
+          if (info.isAppOnly) matchLi.setAttribute('data-pk-apponly', '1');
+        }
       })
       .catch(() => {
         // 分類できなくても機能を止めない。取得失敗時は表示のまま維持する(過剰に隠さない)。
-        if (li) li.style.display = '';
+        if (li) li.removeAttribute('data-pk-pending');
       });
   });
 }
@@ -263,6 +291,7 @@ function ensureClassified(): void {
 /** 初期表示30件を分類し、以後フィルタ変更・ピッコマ純正ロードの両方に追従する。main.tsx から一度だけ呼ぶ。 */
 export function mountRealGridFiltering(): void {
   if (!getParams()) return;
+  ensureLightDomFilterStyles();
   subscribe(applyFilters);
   void sharedLoader
     .load(1)
@@ -327,10 +356,24 @@ export function loadAll(onProgress?: (p: LoadProgress) => void): RunHandle {
   return { cancel: () => (cancelled = true), done };
 }
 
-/** 指定ページまでだけ本体グリッドへ注入する(範囲ピッカー用。全件ロードより軽い)。 */
+/** 指定ページまで本体グリッドへ注入し、そのページの最後の作品へスクロールする(範囲ピッカー用。
+ * 「そこまでロードして連れて行ってほしい」という意図に合わせ、注入だけで終わらせない)。 */
 export function loadUpTo(targetPage: number, onProgress?: (p: LoadProgress) => void): RunHandle {
   let cancelled = false;
-  const done = runLoad(Math.max(1, Math.floor(targetPage)), onProgress, () => cancelled);
+  const target = Math.max(1, Math.floor(targetPage));
+  const done = runLoad(target, onProgress, () => cancelled).then(async (result) => {
+    if (result.ok) {
+      try {
+        const upper = Math.min(target, knownTotalPage ?? target);
+        const page = await sharedLoader.load(upper);
+        const last = page.products[page.products.length - 1];
+        if (last) scrollToProduct(String(last.id));
+      } catch {
+        // スクロールできなくても注入自体は完了しているため致命的ではない。
+      }
+    }
+    return result;
+  });
   return { cancel: () => (cancelled = true), done };
 }
 

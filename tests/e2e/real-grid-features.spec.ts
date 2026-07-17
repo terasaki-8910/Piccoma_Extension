@@ -56,6 +56,7 @@ test('インポートはファイル選択でも取り込める', async ({ page 
   await mockSite(page, { products: [], perPage: 30, totalCount: 0 });
   await bootOnGenrePage(page);
   await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-data-menu-trigger').click(); // ⋮メニューを開く
 
   const incoming = JSON.stringify({
     schema_version: 1,
@@ -246,4 +247,60 @@ test('ページ範囲ピッカーで選択したページまでだけロード�
   const firstOnNextPage = 500000 + targetPage * 30;
   await expect(page.locator(`li[data-product-key="${lastOnTargetPage}"]`)).toBeAttached({ timeout: 10000 });
   await expect(page.locator(`li[data-product-key="${firstOnNextPage}"]`)).toHaveCount(0);
+  // 注入して終わりではなく、そのページの最後の作品までスクロールして連れて行く(「そこへ遷移する」意図)。
+  await expect(page.locator(`li[data-product-key="${lastOnTargetPage}"]`)).toBeInViewport();
+});
+
+// サムネイル欠落の回帰テスト: 本体グリッド(実際は lazysizes 由来で data-original に真の画像URLを持つ
+// ことがある、recon確認済み)の星操作で保存すると、保存一覧にサムネイルが表示される。
+test('本体グリッドの星操作で保存一覧にサムネイルが表示される', async ({ page }) => {
+  const products = makeProducts(1);
+  await mockSite(page, { products, perPage: 30, totalCount: 1 });
+  await page.goto('https://piccoma.com/web/genre/product/list/2/K');
+  // lazysizes 由来のカード(recon確認済み): src はプレースホルダ、真のURLは data-original。
+  await page.evaluate(() => {
+    const ul = document.querySelector('.PCOM-prdTile ul');
+    if (!ul) throw new Error('grid not found');
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '/web/product/500000';
+    const img = document.createElement('img');
+    img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; // プレースホルダ
+    img.setAttribute('data-original', '//piccoma.kakaocdn.net/dn/real-cover/cover_x1');
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'PCOM-prdList_title';
+    const span = document.createElement('span');
+    span.textContent = '作品1';
+    titleWrap.appendChild(span);
+    a.append(img, titleWrap);
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+  await page.addScriptTag({ content: distUserScript() });
+
+  await page.locator('li').first().getByTestId('pk-card-star').click();
+  await page.getByTestId('pk-launch').click();
+
+  const savedImg = page.getByTestId('pk-saved-list').locator('img');
+  await expect(savedImg).toHaveAttribute('src', '//piccoma.kakaocdn.net/dn/real-cover/cover_x1');
+});
+
+// showSaveFilePicker がキャンセル以外のエラーを返した場合(例: サンドボックス化された実行コンテキストで
+// API 自体が使えない)、ダウンロードへフォールバックする(以前はキャンセルと誤判定し握りつぶしていた)。
+test('showSaveFilePicker が失敗してもダウンロードへフォールバックする', async ({ page }) => {
+  await mockSite(page, { products: [], perPage: 30, totalCount: 0 });
+  await page.addInitScript(() => {
+    (window as unknown as { showSaveFilePicker: () => Promise<never> }).showSaveFilePicker = () =>
+      Promise.reject(new DOMException('not allowed in this context', 'NotAllowedError'));
+  });
+  await page.goto('https://piccoma.com/web/genre/product/list/2/K');
+  await page.addScriptTag({ content: distUserScript() });
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-data-menu-trigger').click();
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByTestId('pk-export').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^pikkoma-export-\d+\.json$/);
 });

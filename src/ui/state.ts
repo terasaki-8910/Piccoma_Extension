@@ -75,6 +75,12 @@ export function usePikkomaState() {
     void store.doExportFile();
   }, []);
 
+  const [importSuccess, setImportSuccess] = useState(false);
+  const flashImportSuccess = useCallback(() => {
+    setImportSuccess(true);
+    setTimeout(() => setImportSuccess(false), 1500);
+  }, []);
+
   const doImportText = useCallback(() => {
     const result = store.doImportText(importText);
     if (!result.ok) {
@@ -83,13 +89,21 @@ export function usePikkomaState() {
     }
     setImportError(null);
     setImportText('');
-  }, [importText]);
+    flashImportSuccess();
+  }, [importText, flashImportSuccess]);
 
-  const doImportFile = useCallback(async (file: File) => {
-    const result = await store.doImportFile(file);
-    if (!result.ok) setImportError(result.error);
-    else setImportError(null);
-  }, []);
+  const doImportFile = useCallback(
+    async (file: File) => {
+      const result = await store.doImportFile(file);
+      if (!result.ok) {
+        setImportError(result.error);
+        return;
+      }
+      setImportError(null);
+      flashImportSuccess();
+    },
+    [flashImportSuccess],
+  );
 
   const toggleSavedStar = useCallback(
     (item: { product_key: string; list_type: 'favorite' | 'read_later'; title: string; url: string; thumbnail_url: string }) =>
@@ -137,6 +151,7 @@ export function usePikkomaState() {
     doImportText,
     doImportFile,
     importError,
+    importSuccess,
   };
 }
 

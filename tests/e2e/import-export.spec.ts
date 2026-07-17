@@ -11,9 +11,10 @@ test('E6: エクスポート出力が妥当 JSON、インポートでマージ�
   await page.getByTestId('pk-load-all').click();
   await page.keyboard.press('Escape'); // パネルを閉じる（フィクスチャは短くパネルとカードが重なるため。pk-launchはパネル表示中は隠れて押せない）
 
-  // 1件保存してからエクスポート
+  // 1件保存してからエクスポート(⋮メニュー配下に集約されているので、まずメニューを開く)
   await page.locator('li[data-product-key="500000"]').getByTestId('pk-card-star').click();
   await page.getByTestId('pk-launch').click(); // パネルを再度開く
+  await page.getByTestId('pk-data-menu-trigger').click();
   await page.getByTestId('pk-export').click();
 
   const output = page.getByTestId('pk-export-output');
@@ -49,6 +50,7 @@ test('E6: エクスポート出力が妥当 JSON、インポートでマージ�
     },
   });
 
+  await page.getByTestId('pk-import-text-toggle').click(); // 「テキストから取り込み」を展開
   await page.getByTestId('pk-import-input').fill(incoming);
   await page.getByTestId('pk-import-apply').click();
 
