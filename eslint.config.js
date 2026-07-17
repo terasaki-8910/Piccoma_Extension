@@ -55,6 +55,12 @@ export default tseslint.config(
     },
   },
 
+  // design/ の代表画面スクリプトは reference-screen.html からブラウザで実行される（node ではない）。
+  {
+    files: ['design/**/*.js'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+
   // TS/TSX にのみ typescript-eslint を適用（.js を ts パーサで走らせない）。
   {
     files: ['**/*.{ts,tsx}'],
