@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { usePikkomaState, type ProductItem, type PikkomaState } from './state';
 import { productKeyFromItem } from '../core/product-key';
 import type { Medium } from '../core/media';
@@ -31,7 +31,7 @@ export function App() {
 function Panel({ state: s }: { state: PikkomaState }) {
   const [jumpValue, setJumpValue] = useState('');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') s.closePanel();
     };

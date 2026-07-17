@@ -18,13 +18,14 @@ feature 単位に分解し、依存関係で波（wave）に並べる。各 feat
 |---|---|---|
 | 1（マージ済み） | core-api, core-media, core-search, core-product-key, core-saved, core-paging, core-loader, core-storage | なし（committed 設定のみ） |
 | 2（マージ済み） | core-sync | core-saved（`SavedItem`）, core-search（`SearchTemplate`） |
-| 3（現在=state/features.txt） | userscript-ui | 全 core + core-sync + design_gate トークン（`src/ui/tokens.css`） |
+| 3（マージ済み） | userscript-ui | 全 core + core-sync + design_gate トークン（`src/ui/tokens.css`） |
 
-波1（core-* 8本）・波2（core-sync）は main にマージ済み（`src/core/*.ts` 9ファイルが存在。git log: `merge feature/core-sync`）。
-→ 次に買えるのは波3 = `userscript-ui`。依存（全 core + core-sync + `src/ui/tokens.css`）が全て main に commit 済みで、
-残る未ビルド feature はこれ1本のみ。波3 は分割不能な単独 feature（下記「波3 feature」参照）なので今波の `state/features.txt`
-はこの1行だけ。波3 マージ後に plan を再実行すれば PLAN の全 feature が main に存在するため `state/features.txt` は
-**空**になり、driver は「完成・停止」と判定する。
+波1（core-* 8本）・波2（core-sync）・波3（userscript-ui）は全て main にマージ済み
+（git log: `merge feature/core-sync` → `merge feature/userscript-ui` = HEAD `ca64bea`。
+`src/core/*.ts` 9ファイル + `src/main.tsx` + `src/ui/**` + `vite.config.ts` + `src/ui/tokens.css` が
+main に存在）。→ **PLAN の全 feature が main に commit 済みで、未ビルド feature は無い。**
+よって今回の plan 再実行では `state/features.txt` を**空**にし、driver に「完成・停止」を通知する
+（残るのは integration_accept での E2E E1–E7 と人手スモーク F1–F4 のみ。下記「integration_accept へ回す検証」）。
 
 ## 波1 feature（= state/features.txt、相互独立・並列可）
 契約: `docs/build-contract.md`。各 feature は自分のテストファイルと自分の src だけをゲートする（state/gates/<feature>）。
