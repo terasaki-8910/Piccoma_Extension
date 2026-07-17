@@ -1,298 +1,103 @@
-// 注入UIの状態管理フック。core/* の純関数/ファクトリを束ね、ストレージ永続化・自前ビューモードの
-// 段階ロード・媒体フィルタ・保存トグル・外部検索・インポート/エクスポートを1箇所にまとめる。
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { createStorage } from '../core/storage';
-import { emptyState, exportState, importInto, type AppState } from '../core/sync';
-import { parseListParams, nextPageUrl, type ListParams } from '../core/api';
-import { classifyMedium, filterProducts, type Medium } from '../core/media';
-import { productKeyFromItem } from '../core/product-key';
-import { toggleSaved, activeSaved, isSaved, type ListType } from '../core/saved';
-import { pageIdForIndex } from '../core/paging';
-import { createPageLoader, type PageLoader } from '../core/loader';
-import { buildSearchLinks } from '../core/search';
+// パネル(Preact)用の薄いフック。永続化・保存トグル・検索テンプレ等は store.ts(単体ストア、
+// extendedOverlay.ts とも共有)に集約されている。ここでは購読して再描画する責務と、実グリッドへの
+// ロード/ジャンプ操作(realGridLoader.ts)の進捗・キャンセルという Panel 固有の UI 状態だけを持つ。
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import * as store from './store';
+import { parseListParams } from '../core/api';
+import type { Medium } from '../core/media';
+import { loadAll, jumpToBottom, jumpToTitle, type LoadProgress, type RunHandle } from './realGridLoader';
 
-const STORAGE_KEY = 'pk_state_v1';
-
-export interface ProductItem {
-  id: number | string;
-  title: string;
-  img?: string;
-  is_novel?: number;
-  is_smartoon?: number;
-  is_appOnly?: number;
-  [key: string]: unknown;
-}
-
-interface ListPage {
-  products: ProductItem[];
-  total_page: number;
-  total_count: number;
-}
-
-const now = (): string => new Date().toISOString();
-
-function genreKeyFrom(params: ListParams): string {
-  return `${params.result_id}:${params.sort_type}`;
+function genreKeyFromUrl(): string | null {
+  const params = parseListParams(window.location.href);
+  return params ? `${params.result_id}:${params.sort_type}` : null;
 }
 
 export function usePikkomaState() {
-  const storage = useMemo(() => createStorage(), []);
-  const [appState, setAppState] = useState<AppState>(() => emptyState());
+  const [appState, setAppState] = useState(store.getState());
   const [panelOpen, setPanelOpen] = useState(false);
-  const [selfViewActive, setSelfViewActive] = useState(false);
-  const [loadedPages, setLoadedPages] = useState<Record<number, ProductItem[]>>({});
-  const [totalCount, setTotalCount] = useState<number | null>(null);
-  const [totalPage, setTotalPage] = useState<number | null>(null);
-  const [degraded, setDegraded] = useState(false);
-  const [exportOutput, setExportOutput] = useState('');
+  const [progress, setProgress] = useState<LoadProgress | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [activeRun, setActiveRun] = useState<RunHandle | null>(null);
+  const [jumpTitleValue, setJumpTitleValue] = useState('');
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
 
-  const listParams = useMemo<ListParams | null>(() => parseListParams(window.location.href), []);
-  const genreKey = listParams ? genreKeyFrom(listParams) : null;
-
-  const loaderRef = useRef<PageLoader<ListPage> | null>(null);
-  if (!loaderRef.current && listParams) {
-    const params = listParams;
-    loaderRef.current = createPageLoader<ListPage>({
-      concurrency: 2,
-      intervalMs: 150,
-      fetchPage: async (pageId) => {
-        const res = await fetch(nextPageUrl(params, pageId));
-        const json = (await res.json()) as { data: ListPage };
-        return json.data;
-      },
-    });
-  }
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const saved = (await storage.get(STORAGE_KEY)) as AppState | undefined;
-      if (!cancelled && saved) setAppState(saved);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [storage]);
-
-  const persist = useCallback(
-    (next: AppState) => {
-      setAppState(next);
-      void storage.set(STORAGE_KEY, next);
-    },
-    [storage],
-  );
+  useEffect(() => store.subscribe(() => setAppState(store.getState())), []);
 
   const togglePanel = useCallback(() => setPanelOpen((v) => !v), []);
   const closePanel = useCallback(() => setPanelOpen(false), []);
 
-  const toggleFilterMedium = useCallback(
-    (medium: Medium) => {
-      const show = { ...appState.settings.filters.show, [medium]: !appState.settings.filters.show[medium] };
-      persist({
-        ...appState,
-        settings: {
-          ...appState.settings,
-          filters: { ...appState.settings.filters, show, updated_at: now() },
-        },
-      });
-    },
-    [appState, persist],
-  );
-
-  const toggleExcludeAppOnly = useCallback(() => {
-    persist({
-      ...appState,
-      settings: {
-        ...appState.settings,
-        filters: {
-          ...appState.settings.filters,
-          excludeAppOnly: !appState.settings.filters.excludeAppOnly,
-          updated_at: now(),
-        },
-      },
+  const startRun = useCallback((handle: RunHandle) => {
+    setActiveRun(handle);
+    setRunError(null);
+    void handle.done.then((result) => {
+      setActiveRun(null);
+      setProgress(null);
+      if (!result.ok) setRunError(result.error);
     });
-  }, [appState, persist]);
-
-  const loadAll = useCallback(async () => {
-    setSelfViewActive(true);
-    const loader = loaderRef.current;
-    if (!loader) {
-      setDegraded(true);
-      return;
-    }
-    try {
-      const page1 = await loader.load(1);
-      setTotalCount(page1.total_count);
-      setTotalPage(page1.total_page);
-      setLoadedPages((prev) => ({ ...prev, 1: page1.products }));
-      setDegraded(false);
-    } catch {
-      setDegraded(true);
-    }
   }, []);
 
-  const jumpBottom = useCallback(async () => {
-    const loader = loaderRef.current;
-    if (!loader) {
-      setDegraded(true);
-      return;
-    }
-    try {
-      let tp = totalPage;
-      if (!tp) {
-        const page1 = await loader.load(1);
-        tp = page1.total_page;
-        setTotalCount(page1.total_count);
-        setTotalPage(tp);
-        setLoadedPages((prev) => ({ ...prev, 1: page1.products }));
-      }
-      const pages = await loader.loadRange(1, tp);
-      const merged: Record<number, ProductItem[]> = {};
-      pages.forEach((p, i) => {
-        merged[i + 1] = p.products;
-      });
-      setLoadedPages(merged);
-      setTotalCount(pages[pages.length - 1]?.total_count ?? totalCount);
-      setDegraded(false);
-    } catch {
-      setDegraded(true);
-    }
-  }, [totalPage, totalCount]);
+  const doLoadAll = useCallback(() => startRun(loadAll((p) => setProgress(p))), [startRun]);
+  const doJumpBottom = useCallback(() => startRun(jumpToBottom((p) => setProgress(p))), [startRun]);
+  const doJumpTitle = useCallback(() => {
+    if (!jumpTitleValue.trim()) return;
+    startRun(jumpToTitle(jumpTitleValue, (p) => setProgress(p)));
+  }, [jumpTitleValue, startRun]);
+  const cancelRun = useCallback(() => activeRun?.cancel(), [activeRun]);
 
-  const jumpToIndex = useCallback(async (n: number) => {
-    const loader = loaderRef.current;
-    if (!loader || !Number.isFinite(n) || n < 1) return;
-    const pageId = pageIdForIndex(Math.floor(n));
-    try {
-      const page = await loader.load(pageId);
-      setTotalCount(page.total_count);
-      setTotalPage(page.total_page);
-      setLoadedPages((prev) => ({ ...prev, [pageId]: page.products }));
-      setSelfViewActive(true);
-      setDegraded(false);
-    } catch {
-      setDegraded(true);
-    }
-  }, []);
+  const toggleFilterMedium = useCallback((medium: Medium) => store.toggleFilterMedium(medium), []);
+  const toggleExcludeAppOnly = useCallback(() => store.toggleExcludeAppOnly(), []);
 
-  const allItems = useMemo<ProductItem[]>(() => {
-    const pageIds = Object.keys(loadedPages)
-      .map(Number)
-      .sort((a, b) => a - b);
-    return pageIds.flatMap((id) => loadedPages[id]);
-  }, [loadedPages]);
-
-  const visibleItems = useMemo(
-    () =>
-      filterProducts(allItems, {
-        show: appState.settings.filters.show,
-        excludeAppOnly: appState.settings.filters.excludeAppOnly,
-      }),
-    [allItems, appState.settings.filters],
-  );
-
-  const productUrl = (product_key: string): string => `https://piccoma.com/web/product/${product_key}`;
-
-  const toggleStar = useCallback(
-    (item: ProductItem, listType: ListType = 'favorite') => {
-      const product_key = productKeyFromItem(item);
-      const next = toggleSaved(
-        appState.saved_items,
-        {
-          product_key,
-          list_type: listType,
-          title: item.title,
-          url: productUrl(product_key),
-          thumbnail_url: typeof item.img === 'string' ? item.img : '',
-        },
-        now(),
-      );
-      persist({ ...appState, saved_items: next });
-    },
-    [appState, persist],
-  );
-
-  const recordLastViewed = useCallback(
-    (item: ProductItem) => {
-      if (!genreKey) return;
-      const product_key = productKeyFromItem(item);
-      persist({
-        ...appState,
-        last_viewed: {
-          ...appState.last_viewed,
-          [genreKey]: { product_key, title: item.title, url: productUrl(product_key), viewed_at: now() },
-        },
-      });
-    },
-    [appState, genreKey, persist],
-  );
-
-  const openSearch = useCallback(
-    (item: ProductItem) => {
-      const links = buildSearchLinks(appState.settings.external_search_templates.items, item.title);
-      for (const link of links) window.open(link.url, '_blank', 'noopener');
-    },
-    [appState.settings.external_search_templates.items],
-  );
-
+  const [exportOutput, setExportOutput] = useState('');
   const doExport = useCallback(() => {
-    const json = exportState(appState);
-    setExportOutput(json);
-    try {
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `pikkoma-export-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      // ダウンロードに失敗しても pk-export-output への出力は成立させる。
-    }
-    void navigator.clipboard?.writeText(json).catch(() => undefined);
-  }, [appState]);
+    setExportOutput(store.doExportText());
+    void store.doExportFile();
+  }, []);
 
-  const doImport = useCallback(() => {
-    const result = importInto(appState, importText);
+  const doImportText = useCallback(() => {
+    const result = store.doImportText(importText);
     if (!result.ok) {
       setImportError(result.error);
       return;
     }
     setImportError(null);
-    persist(result.state);
-  }, [appState, importText, persist]);
+    setImportText('');
+  }, [importText]);
+
+  const doImportFile = useCallback(async (file: File) => {
+    const result = await store.doImportFile(file);
+    if (!result.ok) setImportError(result.error);
+    else setImportError(null);
+  }, []);
 
   return {
     appState,
     panelOpen,
     togglePanel,
     closePanel,
-    selfViewActive,
-    loadAll,
-    jumpBottom,
-    jumpToIndex,
-    degraded,
-    totalCount,
-    totalPage,
-    visibleItems,
+    progress,
+    runError,
+    isRunning: activeRun !== null,
+    cancelRun,
+    doLoadAll,
+    doJumpBottom,
+    jumpTitleValue,
+    setJumpTitleValue,
+    doJumpTitle,
     toggleFilterMedium,
     toggleExcludeAppOnly,
-    toggleStar,
-    isItemSaved: (product_key: string, listType: ListType = 'favorite') =>
-      isSaved(appState.saved_items, product_key, listType),
-    recordLastViewed,
-    lastViewedKey: genreKey ? (appState.last_viewed[genreKey]?.product_key ?? null) : null,
-    openSearch,
-    savedItems: activeSaved(appState.saved_items),
+    savedItems: store.getState().saved_items.filter((i) => i.deleted_at === null),
+    lastViewedKey: (() => {
+      const key = genreKeyFromUrl();
+      return key ? (appState.last_viewed[key]?.product_key ?? null) : null;
+    })(),
     exportOutput,
     doExport,
     importText,
     setImportText,
-    doImport,
+    doImportText,
+    doImportFile,
     importError,
-    classifyMedium,
   };
 }
 

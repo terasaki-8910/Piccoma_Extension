@@ -4,6 +4,7 @@ import { render } from 'preact';
 import { App } from './ui/App';
 import { allStyles } from './ui/styles';
 import { mountExtendedOverlay } from './ui/extendedOverlay';
+import { mountRealGridFiltering } from './ui/realGridLoader';
 
 function mountPanel(): void {
   if (document.getElementById('pk-ext-root')) return;
@@ -29,4 +30,10 @@ try {
   mountExtendedOverlay();
 } catch {
   // 拡張モードの重畳に失敗しても、注入パネル自体は動作を継続する。
+}
+
+try {
+  mountRealGridFiltering();
+} catch {
+  // フィルタの初期分類に失敗しても、一覧はそのまま表示され続ける(機能を無効化するだけ)。
 }

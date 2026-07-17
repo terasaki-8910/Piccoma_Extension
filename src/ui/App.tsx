@@ -1,8 +1,8 @@
-import { useLayoutEffect, useState } from 'preact/hooks';
-import { usePikkomaState, type ProductItem, type PikkomaState } from './state';
-import { productKeyFromItem } from '../core/product-key';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { usePikkomaState, type PikkomaState } from './state';
 import type { Medium } from '../core/media';
-import { StarOutlineIcon, StarFilledIcon, SearchIcon, CloseIcon } from './icons';
+import type { SavedItem } from '../core/saved';
+import { StarOutlineIcon, CloseIcon } from './icons';
 
 const MEDIUM_LABEL: Record<Medium, string> = { manga: '漫画', novel: 'ノベル', webtoon: 'Webtoon' };
 const MEDIA: Medium[] = ['manga', 'novel', 'webtoon'];
@@ -29,7 +29,7 @@ export function App() {
 }
 
 function Panel({ state: s }: { state: PikkomaState }) {
-  const [jumpValue, setJumpValue] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -44,11 +44,8 @@ function Panel({ state: s }: { state: PikkomaState }) {
       <header class="pk-panel__header">
         <h2 class="pk-panel__title">ピッコマ拡張</h2>
         <div class="pk-status">
-          <span
-            class={`pk-status__dot ${s.degraded ? 'pk-status__dot--error' : 'pk-status__dot--done'}`}
-            aria-hidden="true"
-          />
-          <span>{s.degraded ? '取得失敗' : 'ローカル保存'}</span>
+          <span class="pk-status__dot pk-status__dot--done" aria-hidden="true" />
+          <span>ローカル保存</span>
         </div>
         <button type="button" class="pk-panel__close" aria-label="パネルを閉じる" onClick={s.closePanel}>
           <CloseIcon />
@@ -84,51 +81,61 @@ function Panel({ state: s }: { state: PikkomaState }) {
       <div class="pk-panel__section pk-panel__section--actions">
         <button
           type="button"
-          class="pk-btn pk-btn--primary"
+          class="pk-btn"
           data-testid="pk-load-all"
-          onClick={() => void s.loadAll()}
+          disabled={s.isRunning}
+          onClick={s.doLoadAll}
         >
           全件ロード
         </button>
-        <button type="button" class="pk-btn" data-testid="pk-jump-bottom" onClick={() => void s.jumpBottom()}>
+        <button
+          type="button"
+          class="pk-btn"
+          data-testid="pk-jump-bottom"
+          disabled={s.isRunning}
+          onClick={s.doJumpBottom}
+        >
           最下部へ
         </button>
         <label class="pk-jumpto">
-          <span>N番目へ</span>
+          <span>作品名でジャンプ</span>
           <input
-            class="pk-jumpto__input"
-            type="number"
-            min="1"
-            inputMode="numeric"
-            aria-label="ジャンプ先の番号"
-            value={jumpValue}
-            onInput={(e) => setJumpValue((e.target as HTMLInputElement).value)}
+            class="pk-jumpto__input pk-jumpto__input--title"
+            type="text"
+            inputMode="search"
+            aria-label="ジャンプ先の作品タイトル"
+            data-testid="pk-jump-title-input"
+            placeholder="作品タイトル"
+            value={s.jumpTitleValue}
+            disabled={s.isRunning}
+            onInput={(e) => s.setJumpTitleValue((e.target as HTMLInputElement).value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') void s.jumpToIndex(Number(jumpValue));
+              if (e.key === 'Enter') s.doJumpTitle();
             }}
           />
         </label>
-        <span class="pk-count" data-testid="pk-count">
-          {s.selfViewActive ? `${s.visibleItems.length} / ${s.totalCount ?? '?'}` : ''}
-        </span>
+        <button
+          type="button"
+          class="pk-btn"
+          data-testid="pk-jump-title"
+          disabled={s.isRunning || !s.jumpTitleValue.trim()}
+          onClick={s.doJumpTitle}
+        >
+          検索してジャンプ
+        </button>
+        {s.isRunning ? (
+          <span class="pk-count" data-testid="pk-progress">
+            {s.progress ? `${s.progress.page} / ${s.progress.totalPage} ページ取得中…` : '取得中…'}
+            <button type="button" class="pk-link" data-testid="pk-cancel-run" onClick={s.cancelRun}>
+              キャンセル
+            </button>
+          </span>
+        ) : null}
       </div>
 
-      {s.degraded ? (
-        <div class="pk-panel__section pk-panel__section--error" role="alert">
-          <span>一覧の取得に失敗しました。</span>
-          <button type="button" class="pk-link" onClick={() => void s.loadAll()}>
-            再試行
-          </button>
-        </div>
-      ) : null}
-
-      {s.selfViewActive ? (
-        <div class="pk-panel__grid-wrap">
-          <div class="pk-grid" data-testid="pk-grid">
-            {s.visibleItems.map((item) => (
-              <Card key={productKeyFromItem(item)} item={item} state={s} />
-            ))}
-          </div>
+      {s.runError ? (
+        <div class="pk-panel__section pk-panel__section--error" role="alert" data-testid="pk-run-error">
+          <span>{s.runError}</span>
         </div>
       ) : null}
 
@@ -138,6 +145,26 @@ function Panel({ state: s }: { state: PikkomaState }) {
         <button type="button" class="pk-btn pk-btn--ghost" data-testid="pk-export" onClick={s.doExport}>
           エクスポート
         </button>
+        <button
+          type="button"
+          class="pk-btn pk-btn--ghost"
+          data-testid="pk-import-file-trigger"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          インポート
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          data-testid="pk-import-file-input"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = (e.target as HTMLInputElement).files?.[0];
+            if (file) void s.doImportFile(file);
+            (e.target as HTMLInputElement).value = '';
+          }}
+        />
       </footer>
       <div class="pk-panel__io">
         <label class="pk-io__field">
@@ -155,58 +182,11 @@ function Panel({ state: s }: { state: PikkomaState }) {
           />
         </label>
         {s.importError ? <p class="pk-io__error">{s.importError}</p> : null}
-        <button type="button" class="pk-btn pk-btn--primary" data-testid="pk-import-apply" onClick={s.doImport}>
+        <button type="button" class="pk-btn pk-btn--primary" data-testid="pk-import-apply" onClick={s.doImportText}>
           取り込み
         </button>
       </div>
     </div>
-  );
-}
-
-function Card({ item, state: s }: { item: ProductItem; state: PikkomaState }) {
-  const key = productKeyFromItem(item);
-  const saved = s.isItemSaved(key);
-  const medium = s.classifyMedium(item);
-  const isLastViewed = s.lastViewedKey === key;
-  const url = `https://piccoma.com/web/product/${key}`;
-  const onOpen = () => s.recordLastViewed(item);
-
-  return (
-    <article class="pk-card" data-testid="pk-card" data-product-key={key}>
-      <div class="pk-card__thumb">
-        <a href={url} aria-label={item.title} onClick={onOpen}>
-          {typeof item.img === 'string' && item.img ? <img src={item.img} alt="" /> : null}
-        </a>
-        <button
-          type="button"
-          class={`pk-overlay__badge pk-overlay__badge--star${saved ? ' is-active' : ''}`}
-          data-testid="pk-card-star"
-          aria-pressed={saved}
-          aria-label={saved ? 'お気に入りから外す' : 'お気に入りに追加'}
-          onClick={() => s.toggleStar(item)}
-        >
-          {saved ? <StarFilledIcon /> : <StarOutlineIcon />}
-        </button>
-        <button
-          type="button"
-          class="pk-overlay__badge pk-overlay__badge--search"
-          data-testid="pk-card-search"
-          aria-label="外部検索で開く"
-          onClick={() => s.openSearch(item)}
-        >
-          <SearchIcon />
-        </button>
-        {isLastViewed ? <span class="pk-overlay__last-viewed">最後に見た</span> : null}
-      </div>
-      <div class="pk-card__body">
-        <span class="pk-badge">{MEDIUM_LABEL[medium]}</span>
-        <p class="pk-card__title">
-          <a href={url} onClick={onOpen}>
-            {item.title}
-          </a>
-        </p>
-      </div>
-    </article>
   );
 }
 
@@ -218,7 +198,7 @@ function SavedList({ state: s }: { state: PikkomaState }) {
         <p class="pk-panel__saved-empty">保存した作品はまだありません。</p>
       ) : (
         <div class="pk-saved-grid">
-          {s.savedItems.map((item) => (
+          {s.savedItems.map((item: SavedItem) => (
             <article
               key={`${item.product_key}:${item.list_type}`}
               class="pk-card"
@@ -226,10 +206,16 @@ function SavedList({ state: s }: { state: PikkomaState }) {
               data-product-key={item.product_key}
             >
               <div class="pk-card__thumb">
-                {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" /> : null}
+                <a href={item.url} target="_blank" rel="noopener">
+                  {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" /> : null}
+                </a>
               </div>
               <div class="pk-card__body">
-                <p class="pk-card__title">{item.title}</p>
+                <p class="pk-card__title">
+                  <a href={item.url} target="_blank" rel="noopener">
+                    {item.title}
+                  </a>
+                </p>
               </div>
             </article>
           ))}

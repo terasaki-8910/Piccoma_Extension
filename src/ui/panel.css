@@ -196,7 +196,6 @@
   color: var(--pk-color-canvas-text-muted);
 }
 .pk-jumpto__input {
-  width: 5.5em;
   min-height: var(--pk-size-touch-min);
   padding: 0 var(--pk-space-3);
   border-radius: var(--pk-radius-md);
@@ -205,7 +204,13 @@
   color: var(--pk-color-canvas-text);
   font-size: var(--pk-font-size-sm);
 }
+.pk-jumpto__input--title {
+  width: 10em;
+}
 .pk-count {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
   margin-left: auto;
   font-size: var(--pk-font-size-xs);
   color: var(--pk-color-canvas-text-muted);
@@ -233,17 +238,8 @@
   min-height: var(--pk-size-touch-min);
 }
 
-/* ---- グリッド / カード ---- */
-.pk-panel__grid-wrap {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  padding: var(--pk-space-4) var(--pk-space-5);
-}
-.pk-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--pk-space-4);
-}
+/* ---- カード（保存一覧で使用。閲覧・全件ロード自体は piccoma 本体グリッドで行うため
+ * ここに自前の一覧グリッドは持たない） ---- */
 .pk-card {
   display: flex;
   flex-direction: column;
@@ -286,16 +282,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.pk-badge {
-  align-self: flex-start;
-  padding: var(--pk-space-1) var(--pk-space-3);
-  border-radius: var(--pk-radius-sm);
-  background: var(--pk-color-neutral-100);
-  color: var(--pk-color-canvas-text-muted);
-  font-size: var(--pk-font-size-xs);
-  font-weight: var(--pk-font-weight-medium);
-}
-
 /* ---- カード重畳バッジ（拡張モードの piccoma 純正カードにも同じ部品を再利用）----
  * サムネイル(固定アスペクト比の箱)の角に絶対配置。タイトルが1〜3行に伸びても
  * サムネイル自体の高さは変わらないため、位置は一切ぶれない。
@@ -327,6 +313,10 @@
 .pk-overlay__badge--search {
   bottom: var(--pk-size-overlay-badge-inset);
   right: var(--pk-size-overlay-badge-inset);
+}
+.pk-overlay__badge--copy {
+  top: var(--pk-size-overlay-badge-inset);
+  left: var(--pk-size-overlay-badge-inset);
 }
 .pk-overlay__last-viewed {
   position: absolute;

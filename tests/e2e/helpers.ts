@@ -69,6 +69,27 @@ export async function openedUrls(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { __opened?: string[] }).__opened ?? []);
 }
 
+/** navigator.clipboard.writeText を記録するスパイを注入（コピー機能用）。goto 前に呼ぶこと。 */
+export async function spyClipboard(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __copied: string[] };
+    w.__copied = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: (text: string) => {
+          w.__copied.push(text);
+          return Promise.resolve();
+        },
+      },
+      configurable: true,
+    });
+  });
+}
+
+export async function copiedTexts(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as unknown as { __copied?: string[] }).__copied ?? []);
+}
+
 /** 一覧に居る状態を作り、ビルド済み userscript を注入する。 */
 export async function bootOnGenrePage(page: Page): Promise<void> {
   await page.goto(GENRE_URL);
@@ -78,7 +99,7 @@ export async function bootOnGenrePage(page: Page): Promise<void> {
 /** テスト用の合成 product を量産する。 */
 export function makeProducts(
   count: number,
-  flags: (i: number) => Partial<Record<string, number>> = () => ({}),
+  flags: (i: number) => Partial<Record<string, number | string>> = () => ({}),
 ): Array<Record<string, unknown>> {
   return Array.from({ length: count }, (_v, i) => ({
     id: 500000 + i,

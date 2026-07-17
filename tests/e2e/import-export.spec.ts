@@ -9,9 +9,11 @@ test('E6: エクスポート出力が妥当 JSON、インポートでマージ�
 
   await page.getByTestId('pk-launch').click();
   await page.getByTestId('pk-load-all').click();
+  await page.keyboard.press('Escape'); // パネルを閉じる（フィクスチャは短くパネルとカードが重なるため。pk-launchはパネル表示中は隠れて押せない）
 
   // 1件保存してからエクスポート
-  await page.getByTestId('pk-card').first().getByTestId('pk-card-star').click();
+  await page.locator('li[data-product-key="500000"]').getByTestId('pk-card-star').click();
+  await page.getByTestId('pk-launch').click(); // パネルを再度開く
   await page.getByTestId('pk-export').click();
 
   const output = page.getByTestId('pk-export-output');

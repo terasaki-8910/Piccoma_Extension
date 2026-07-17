@@ -1,0 +1,152 @@
+// Panel(Preact) と extendedOverlay(素のDOM、ピッコマ本体カード用)の両方から同じ状態を読み書きする
+// 単一の購読可能ストア。以前は両者が個別に createStorage() を呼んでおり、本体ページでの星ボタン操作が
+// パネルの保存一覧に反映されないバグの原因だった。1本の dist/*.user.js にバンドルされ同一JS実行
+// コンテキストで動くため、購読(subscribe)だけで確実に同期できる(イベントバス等は不要)。
+import { createStorage } from '../core/storage';
+import { emptyState, exportState, importInto, type AppState } from '../core/sync';
+import { toggleSaved, type ToggleSavedInput } from '../core/saved';
+import { buildSearchLinks } from '../core/search';
+import type { Medium } from '../core/media';
+
+const STORAGE_KEY = 'pk_state_v1';
+const now = (): string => new Date().toISOString();
+
+type Listener = () => void;
+
+let state: AppState = emptyState();
+let loaded = false;
+const listeners = new Set<Listener>();
+const storage = createStorage();
+
+function notify(): void {
+  for (const l of listeners) l();
+}
+
+const loadPromise: Promise<void> = (async () => {
+  const saved = (await storage.get(STORAGE_KEY)) as AppState | undefined;
+  if (saved) state = saved;
+  loaded = true;
+  notify();
+})();
+
+function persist(next: AppState): void {
+  state = next;
+  void storage.set(STORAGE_KEY, next);
+  notify();
+}
+
+export function getState(): AppState {
+  return state;
+}
+
+export function isLoaded(): boolean {
+  return loaded;
+}
+
+export function whenLoaded(): Promise<void> {
+  return loadPromise;
+}
+
+export function subscribe(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function toggleStar(input: ToggleSavedInput): void {
+  const next = toggleSaved(state.saved_items, input, now());
+  persist({ ...state, saved_items: next });
+}
+
+export function toggleFilterMedium(medium: Medium): void {
+  const show = { ...state.settings.filters.show, [medium]: !state.settings.filters.show[medium] };
+  persist({
+    ...state,
+    settings: { ...state.settings, filters: { ...state.settings.filters, show, updated_at: now() } },
+  });
+}
+
+export function toggleExcludeAppOnly(): void {
+  persist({
+    ...state,
+    settings: {
+      ...state.settings,
+      filters: {
+        ...state.settings.filters,
+        excludeAppOnly: !state.settings.filters.excludeAppOnly,
+        updated_at: now(),
+      },
+    },
+  });
+}
+
+export function recordLastViewed(
+  genreKey: string,
+  item: { product_key: string; title: string; url: string },
+): void {
+  persist({
+    ...state,
+    last_viewed: {
+      ...state.last_viewed,
+      [genreKey]: { ...item, viewed_at: now() },
+    },
+  });
+}
+
+export function openSearch(title: string): void {
+  const links = buildSearchLinks(state.settings.external_search_templates.items, title);
+  for (const link of links) window.open(link.url, '_blank', 'noopener');
+}
+
+export function doExportText(): string {
+  return exportState(state);
+}
+
+export function doImportText(text: string): { ok: true } | { ok: false; error: string } {
+  const result = importInto(state, text);
+  if (!result.ok) return { ok: false, error: result.error };
+  persist(result.state);
+  return { ok: true };
+}
+
+export async function doImportFile(file: File): Promise<{ ok: true } | { ok: false; error: string }> {
+  const text = await file.text();
+  return doImportText(text);
+}
+
+type SaveFilePicker = (options: {
+  suggestedName?: string;
+  types?: { description: string; accept: Record<string, string[]> }[];
+}) => Promise<{ createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }> }>;
+
+/**
+ * 指定した保存先へダウンロード。File System Access API (showSaveFilePicker) が使えれば保存先を
+ * 選ばせる。Safari(mac/iOS とも) は未対応の既知の制約 -- そこでは Blob+<a download> にフォールバック
+ * し、ダウンロードフォルダへの自動保存になる(生成されるファイル自体は同一)。
+ */
+export async function doExportFile(): Promise<void> {
+  const json = doExportText();
+  const suggestedName = `pikkoma-export-${Date.now()}.json`;
+  const picker = (window as unknown as { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
+  if (picker) {
+    try {
+      const handle = await picker({
+        suggestedName,
+        types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(json);
+      await writable.close();
+      return;
+    } catch {
+      // ユーザーがキャンセルした場合等はフォールバックしない(明示的な取消として扱う)。
+      return;
+    }
+  }
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = suggestedName;
+  a.click();
+  URL.revokeObjectURL(url);
+}

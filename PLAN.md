@@ -82,3 +82,17 @@ degradation は個別 spec だが全て完全な `dist/*.user.js` を注入し�
 単一 feature ワークツリーには兄弟 feature の src が無いため、`pnpm test`/`pnpm typecheck`(=`tsc -p`, include 全体)は
 そこでは必ず赤になる。よって各ゲートは「自分のテストファイル」を `vitest run <file>` で、「自分の src」を
 tsc へファイル指定（tsconfig の include を無視し当該ファイルの import グラフのみ検査）で回し、lint も自分の src に絞る。
+
+## 波3後の再設計（波1〜3マージ後、実運用フィードバックにより実施 / このセッションで直接実施・波非適用）
+Tampermonkey での実地確認で「自前ビューモード」がユーザーの想定（閲覧・動的ロードは piccoma 本体ページで行う）と
+異なると判明し、加えて保存一覧の同期バグ・タイトル抽出の混入バグが発覚した。対応は以下（詳細は SPEC.md/
+design_brief.md/ACCEPTANCE.md 更新箇所を参照）:
+- `src/ui/App.tsx`/`state.ts`: 自前ビュー(`pk-grid`)を除去し、パネルは操作面のみに。
+- `src/ui/store.ts`(新規): パネルと拡張モードが共有する単一の購読可能ストア(同期バグの根絶)。
+- `src/ui/realGridLoader.ts`(新規): 全件ロード/最下部へ/タイトルジャンプを、piccoma 本体グリッドへ実カード
+  (`<li><a>`)を注入する形で実装。フィルタも実DOMへ作用。
+- `src/ui/extendedOverlay.ts`: タイトル抽出を `.PCOM-prdList_title span` に限定（販促文言混入バグ修正）、
+  コピーバッジ追加、最後に見た記録をカードクリックへ移設。
+- `src/ui/tokens.css`: アクセント色を piccoma 実測ブランド色(`rgb(244,207,45)`)へ更新。
+- 機能境界を跨ぐ一体化した変更のため、build ステージ（worktree 並列）は使わずこのセッションで直接実装・
+  `gate_all` で検証・コミットした。既存の波の枠組み（features.txt 等）には乗せていない。

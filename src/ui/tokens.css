@@ -21,15 +21,19 @@
   --pk-color-neutral-800: #242424;
   --pk-color-neutral-900: #161616;
 
-  /* ---- 色: アクセント1色（青緑系）----
-   * piccoma のブランド赤（暖色）と衝突しない寒色を選定。彩度を抑え、警告色(danger)とも
-   * 混同しない中間的なトーン。600 系は白文字/白背景どちらと組んでも WCAG AA 実測クリア
-   * （#0f7580 on #fff = 5.4:1）。
+  /* ---- 色: アクセント（ピッコマ本体のブランド色、黄色/ゴールド rgb(244,207,45) 実測値）----
+   * トレードオフ: 純色の #F4CF2D は白背景で 1.52:1 しかなく WCAG AA(4.5:1) に遠く届かないため、
+   * そのままではテキスト/薄背景上のアイコンに使えない。同じ色相・彩度を保ったまま輝度だけ落とした
+   * 濃いゴールドを 100/600/700/800 に採用し（600=#887007 は白背景で 4.81:1、800 は 8.43:1）、
+   * 真の純色は --pk-color-accent-bright として温存し、黒に近い chrome 面（起動ボタン・カード重畳
+   * バッジの active 色）専用にする（黒背景で 13.8:1）。両方を使い分けることで、本物のブランド色を
+   * 視認できる場所は残しつつ、白背景側は読める状態を保つ。
    */
-  --pk-color-accent-100: #e1f0f1;
-  --pk-color-accent-600: #0f7580;
-  --pk-color-accent-700: #0b5f68;
-  --pk-color-accent-800: #084850;
+  --pk-color-accent-100: #fbf6df;
+  --pk-color-accent-600: #887007;
+  --pk-color-accent-700: #746006;
+  --pk-color-accent-800: #5c4c05;
+  --pk-color-accent-bright: #f4cf2d;
   --pk-color-accent-on: #ffffff;
 
   /* ---- 色: 危険/エラー（「失敗」状態・フォームエラー専用。装飾用途では使わない） ---- */
@@ -37,7 +41,7 @@
   --pk-color-danger-600: #b3372b;
   --pk-color-danger-on: #ffffff;
 
-  /* ---- 色: 意味づけ（chrome=パネルの外殻/操作バー、canvas=自前グリッドの表示面）----
+  /* ---- 色: 意味づけ（chrome=パネルの外殻/操作バー、canvas=パネル本体の表示面）----
    * chrome は暗色、canvas は明色で意図的に分離: 「これは piccoma 本体ではなく重畳ツールだ」
    * を一目で示しつつ、表紙サムネイルは中立の明るい面の上で色被りなく見せる。
    */
@@ -54,12 +58,14 @@
   /* 600 を採用（500 だと #f7f7f7 背景で 4.1:1 と AA 未達のため、実測で 1段階暗く固定） */
   --pk-color-canvas-text-muted: var(--pk-color-neutral-600);
 
-  /* ---- 色: カード重畳バッジ（拡張モードで piccoma 自身のカード上に置く ☆/⌕）----
+  /* ---- 色: カード重畳バッジ（拡張モードで piccoma 自身のカード上に置く ☆/⌕/コピー）----
    * 任意の表紙アートの上でも視認できるよう、半透明スクリムを敷いてからアイコンを置く。
+   * スクリムは黒に近いため、active 色は薄背景では読めない純色ブランド黄をそのまま使ってよい
+   * （黒背景で 13.8:1、ここが本物のブランド色が映える場所）。
    */
   --pk-color-overlay-scrim: rgba(22, 22, 22, 0.72);
   --pk-color-overlay-icon: var(--pk-color-neutral-0);
-  --pk-color-overlay-icon-active: var(--pk-color-accent-600);
+  --pk-color-overlay-icon-active: var(--pk-color-accent-bright);
 
   /* ---- フォーカスリング ---- */
   --pk-color-focus-ring: var(--pk-color-accent-600);

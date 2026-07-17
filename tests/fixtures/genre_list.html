@@ -4,13 +4,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ピッコマ（E2E フィクスチャ）</title>
+    <!-- 実サイトの piccoma 本体CSSはここには無いため、実サイトなら十分な高さを持つカード
+         (.PCOM-l_prdList_cover に画像+アスペクト比で確保される)を最小限だけ模す。無いと
+         注入したカードの高さがほぼ0になり、重畳した星/検索/コピーバッジが重なってしまう。 -->
+    <style>
+      #piccoma-native-grid li { min-height: 160px; list-style: none; }
+    </style>
   </head>
   <body>
     <!-- piccoma 本来の DOM を模したセンチネル。E7 で「注入UIがページ本来のDOMを改変しない」ことの確認に使う。 -->
     <header id="piccoma-native-header">piccoma</header>
     <main id="piccoma-native-content" data-native="1">
       <h1>ファンタジー</h1>
-      <div id="piccoma-native-grid"><!-- 本来はここにサーバレンダの一覧が入る --></div>
+      <!-- 実サイト recon 確認済みの一覧コンテナ構造(.PCOM-prdTile > ul > li > a)。realGridLoader.ts の
+           findGrid() が既存カードの有無に関わらず一覧コンテナを見つけられるよう、空の <ul> を用意する
+           (実サイトでは常に30件がサーバレンダ済みだが、フィクスチャは各テストの API モックで満たす)。 -->
+      <div id="piccoma-native-grid">
+        <div class="PCOM-prdTile PCOM-component">
+          <ul></ul>
+        </div>
+      </div>
     </main>
     <!-- 注入UI(#pk-ext-root)は userscript が document.body 直下にマウントする。 -->
   </body>
