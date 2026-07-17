@@ -17,12 +17,14 @@ feature 単位に分解し、依存関係で波（wave）に並べる。各 feat
 | 波 | feature | 依存（同リポ内） |
 |---|---|---|
 | 1（マージ済み） | core-api, core-media, core-search, core-product-key, core-saved, core-paging, core-loader, core-storage | なし（committed 設定のみ） |
-| 2（現在=state/features.txt） | core-sync | core-saved（`SavedItem`）, core-search（`SearchTemplate`） |
-| 3 | userscript-ui | 全 core + core-sync + design_gate トークン（`src/ui/tokens.css`） |
+| 2（マージ済み） | core-sync | core-saved（`SavedItem`）, core-search（`SearchTemplate`） |
+| 3（現在=state/features.txt） | userscript-ui | 全 core + core-sync + design_gate トークン（`src/ui/tokens.css`） |
 
-波1（core-* 8本）は main にマージ済み（`src/core/*.ts` 8ファイルが存在）→ 次に買えるのは波2 = `core-sync`（依存の
-core-saved/core-search が両方 main に commit 済み）。波3 = userscript-ui は core-sync が未マージのため今波では買えない。
-波2マージ後に plan を再実行すれば波3（userscript-ui）へ自然に繰り上がる。
+波1（core-* 8本）・波2（core-sync）は main にマージ済み（`src/core/*.ts` 9ファイルが存在。git log: `merge feature/core-sync`）。
+→ 次に買えるのは波3 = `userscript-ui`。依存（全 core + core-sync + `src/ui/tokens.css`）が全て main に commit 済みで、
+残る未ビルド feature はこれ1本のみ。波3 は分割不能な単独 feature（下記「波3 feature」参照）なので今波の `state/features.txt`
+はこの1行だけ。波3 マージ後に plan を再実行すれば PLAN の全 feature が main に存在するため `state/features.txt` は
+**空**になり、driver は「完成・停止」と判定する。
 
 ## 波1 feature（= state/features.txt、相互独立・並列可）
 契約: `docs/build-contract.md`。各 feature は自分のテストファイルと自分の src だけをゲートする（state/gates/<feature>）。
