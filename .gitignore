@@ -3,7 +3,7 @@ state/
 .DS_Store
 node_modules/
 __pycache__/
-dist/
+# dist/
 coverage/
 # secrets -- never commit. build does `git add -A`, so an untracked .env WOULD be committed.
 .env
