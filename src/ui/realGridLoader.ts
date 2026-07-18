@@ -147,7 +147,14 @@ export function getKnownTotalPage(): number | null {
   return knownTotalPage;
 }
 
-function seedKnownKeys(): void {
+/** 現在DOMに存在するアンカーの商品キーを knownKeys へ取り込む。実運用で発覚したバグの原因:
+ * 以前は injectProducts() の初回呼び出し時に一度だけ実行しており(size===0 ガード)、以後は
+ * 一切更新していなかった。ピッコマ自身も純正の無限スクロールでカードを追加するため、その追加分は
+ * knownKeys に登録されないまま残り、後で「全件ロード」等が同じ商品を一覧APIから取得すると
+ * 「まだ知らない商品」と誤判定して同一商品のカードを二重に注入していた(実サイトのDOM調査で、
+ * 出現した作品の92%が「ピッコマ純正カード1枚+当拡張の注入カード1枚」の組合せで重複していたことを
+ * 確認済み)。injectProducts() のたびに毎回呼び直し、DOM の現状と同期を取る。 */
+function syncKnownKeys(): void {
   document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]').forEach((a) => {
     const key = productKeyFromUrl(a.href);
     if (key) knownKeys.add(key);
@@ -202,7 +209,7 @@ function buildCardLi(item: RealGridProduct, cls: { medium: Medium; isAppOnly: bo
 function injectProducts(products: RealGridProduct[]): void {
   const grid = findGrid();
   if (!grid) return;
-  if (knownKeys.size === 0) seedKnownKeys();
+  syncKnownKeys();
   const frag = document.createDocumentFragment();
   for (const p of products) {
     const key = String(p.id);
@@ -241,6 +248,7 @@ function ensureLightDomFilterStyles(): void {
     'body[data-pk-hide-novel] li[data-pk-medium="novel"] { display: none !important; }',
     'body[data-pk-hide-webtoon] li[data-pk-medium="webtoon"] { display: none !important; }',
     'body[data-pk-hide-apponly] li[data-pk-apponly="1"] { display: none !important; }',
+    'body[data-pk-hide-duplicates] li[data-pk-duplicate="1"] { display: none !important; }',
   ].join('\n');
   document.head.appendChild(style);
 }
@@ -249,12 +257,34 @@ function ensureLightDomFilterStyles(): void {
  * body の真偽属性を4つ切り替えるだけ(O(1))。実際の表示/非表示は CSS 属性セレクタ
  * (ensureLightDomFilterStyles)がブラウザ側で処理するため、要素数が多くても切替は軽い。 */
 export function applyFilters(): void {
-  const { show, excludeAppOnly } = getState().settings.filters;
+  const { show, excludeAppOnly, excludeDuplicates } = getState().settings.filters;
   const root = document.body;
   root.toggleAttribute('data-pk-hide-manga', !show.manga);
   root.toggleAttribute('data-pk-hide-novel', !show.novel);
   root.toggleAttribute('data-pk-hide-webtoon', !show.webtoon);
-  root.toggleAttribute('data-pk-hide-apponly', excludeAppOnly);
+  root.toggleAttribute('data-pk-hide-apponly', !!excludeAppOnly);
+  // excludeDuplicates は新設フィールドのため、この項目を持たない旧エクスポートを import した直後は
+  // undefined になり得る(toggleAttribute に undefined を渡すと force 未指定扱いになり意図せずトグル
+  // してしまう) -- !! で必ず真偽値に正規化する。
+  root.toggleAttribute('data-pk-hide-duplicates', !!excludeDuplicates);
+}
+
+/** 同一商品を指す2つ目以降の <li> に data-pk-duplicate を付与する(DOM順で最初に現れた1枚だけ残す)。
+ * 由来(ピッコマ純正/当拡張の注入)を問わず、見えている全カードを対象にする。 */
+function markDuplicateProducts(): void {
+  const seen = new Set<string>();
+  document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]').forEach((a) => {
+    const key = productKeyFromUrl(a.href);
+    if (!key) return;
+    const li = a.closest('li');
+    if (!li) return;
+    if (seen.has(key)) {
+      li.setAttribute('data-pk-duplicate', '1');
+    } else {
+      seen.add(key);
+      li.removeAttribute('data-pk-duplicate');
+    }
+  });
 }
 
 /**
@@ -336,15 +366,17 @@ export function mountRealGridFiltering(): void {
     .load(1)
     .then((page) => {
       knownTotalPage = page.total_page;
-      if (knownKeys.size === 0) seedKnownKeys();
       tagClassifiedProducts(page.products);
       applyFilters();
+      markDuplicateProducts();
     })
     .catch(() => undefined);
   ensureClassified();
+  markDuplicateProducts();
   const observer = new MutationObserver(() => {
     try {
       ensureClassified();
+      markDuplicateProducts();
     } catch {
       observer.disconnect();
     }

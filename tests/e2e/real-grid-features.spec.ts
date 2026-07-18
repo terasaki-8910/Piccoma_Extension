@@ -198,6 +198,96 @@ test('分類済み商品の重複DOM要素にもフィルタが効く(ピッコ�
   await expect(original).toBeHidden();
 });
 
+// 重複作成そのものの回帰テスト: 実サイトのDOM調査で判明したバグ。knownKeys は以前
+// injectProducts() の初回呼び出し時に一度だけスナップショットしており、以後ピッコマ純正の
+// 無限スクロールが独自に追加したカードを一切知らないままだった。そのため後続の「全件ロード」が
+// 同じ商品を一覧APIから取得すると「まだ知らない商品」と誤判定し、二重に注入していた
+// (実サイトで出現作品の92%がこのパターンで重複していたことを確認済み)。
+test('ピッコマ純正ロードが後から追加した商品を、後続のロードが二重に注入しない(重複作成の回帰)', async ({ page }) => {
+  const products = makeProducts(60); // 30件/ページ = 2ページ
+  await mockSite(page, { products, perPage: 30, totalCount: 60 });
+
+  // 2ページ目の取得だけ遅らせ、その間にピッコマ純正の無限スクロール相当(生の<li>、当拡張の
+  // injectProducts を経由しない)を先に追加できるようにする。
+  await page.route('**/web/next_page/list**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('page_id') === '2') {
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    await route.fallback();
+  });
+
+  await bootOnGenrePage(page);
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-load-all').click();
+
+  // page_id=1 の注入(knownKeysに1ページ目分だけ登録された状態)を待ってから、2ページ目にしか
+  // 存在しない商品(index 30 = id 500030)を純正カードとして先回りで追加する。
+  await expect(page.locator('li[data-product-key="500000"]')).toBeAttached({ timeout: 10000 });
+  await page.evaluate(() => {
+    const ul = document.querySelector('.PCOM-prdTile ul');
+    if (!ul) throw new Error('grid not found');
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '/web/product/500030';
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'PCOM-prdList_title';
+    const span = document.createElement('span');
+    span.textContent = '作品31';
+    titleWrap.appendChild(span);
+    a.appendChild(titleWrap);
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+
+  // 全件ロード完了(2ページ目の注入も終わる)を待つ。
+  await expect(page.getByTestId('pk-progress')).toHaveCount(0, { timeout: 10000 });
+
+  const cards = page.locator('li').filter({ has: page.locator('a[href="/web/product/500030"]') });
+  await expect(cards).toHaveCount(1);
+});
+
+// 重複統合トグル: 同じ商品を指す複数カードのうち、DOM順で最初の1枚だけ残して以降を隠せる。
+test('重複を除外トグルで、同一商品の2枚目以降が隠れる', async ({ page }) => {
+  const products = makeProducts(1);
+  await mockSite(page, { products, perPage: 30, totalCount: 1 });
+  await page.goto('https://piccoma.com/web/genre/product/list/2/K');
+  await page.evaluate(() => {
+    const ul = document.querySelector('.PCOM-prdTile ul');
+    if (!ul) throw new Error('grid not found');
+    for (let i = 0; i < 2; i++) {
+      const li = document.createElement('li');
+      li.setAttribute('data-pk-test-copy', String(i));
+      const a = document.createElement('a');
+      a.href = '/web/product/500000';
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'PCOM-prdList_title';
+      const span = document.createElement('span');
+      span.textContent = '作品1';
+      titleWrap.appendChild(span);
+      a.appendChild(titleWrap);
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+  });
+  await page.addScriptTag({ content: distUserScript() });
+
+  const first = page.locator('li[data-pk-test-copy="0"]');
+  const second = page.locator('li[data-pk-test-copy="1"]');
+  await expect(second).toHaveAttribute('data-pk-duplicate', '1', { timeout: 10000 });
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible(); // トグルOFFの既定では両方見える
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-filter-duplicates').click();
+
+  await expect(first).toBeVisible();
+  await expect(second).toBeHidden();
+
+  await page.getByTestId('pk-filter-duplicates').click();
+  await expect(second).toBeVisible();
+});
+
 // 保存の取消: 保存一覧の星バッジをもう一度押すと保存が解除される。
 test('保存一覧から星で保存を取り消せる', async ({ page }) => {
   const products = makeProducts(1);

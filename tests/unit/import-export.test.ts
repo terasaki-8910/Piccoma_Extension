@@ -34,7 +34,13 @@ function settings(
   over: Partial<Settings['filters']> = {},
 ): Settings {
   return {
-    filters: { show: { novel: true, webtoon: true, manga: true }, excludeAppOnly: false, updated_at: filtersAt, ...over },
+    filters: {
+      show: { novel: true, webtoon: true, manga: true },
+      excludeAppOnly: false,
+      excludeDuplicates: false,
+      updated_at: filtersAt,
+      ...over,
+    },
     external_search_templates: {
       items: [{ id: 'g', name: 'Google', url: 'https://www.google.com/search?q={title}' }],
       updated_at: tplAt,

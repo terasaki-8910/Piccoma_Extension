@@ -146,6 +146,20 @@ export function toggleExcludeAppOnly(): void {
   });
 }
 
+export function toggleExcludeDuplicates(): void {
+  persist({
+    ...state,
+    settings: {
+      ...state.settings,
+      filters: {
+        ...state.settings.filters,
+        excludeDuplicates: !state.settings.filters.excludeDuplicates,
+        updated_at: now(),
+      },
+    },
+  });
+}
+
 export type SavedViewMode = 'grid' | 'list';
 
 /** 保存一覧の表示設定(グリッド/リスト・列数)。settings.ui は既存の拡張可能フィールドを流用する。 */

@@ -87,6 +87,15 @@ function Panel({ state: s }: { state: PikkomaState }) {
             >
               アプリ限定除外
             </button>
+            <button
+              type="button"
+              class={`pk-chip pk-chip--ghost${s.appState.settings.filters.excludeDuplicates ? ' is-active' : ''}`}
+              data-testid="pk-filter-duplicates"
+              aria-pressed={s.appState.settings.filters.excludeDuplicates}
+              onClick={s.toggleExcludeDuplicates}
+            >
+              重複を除外
+            </button>
           </div>
         </div>
 

@@ -6,6 +6,7 @@
 // @description  ピッコマのジャンル一覧を快適にする: 媒体フィルタ・最後に見た・保存・全件ロード・外部検索・インポート/エクスポート
 // @license      MIT
 // @homepage     https://github.com/terasaki-8910/Piccoma_Extension
+// @homepageURL  https://github.com/terasaki-8910/Piccoma_Extension
 // @supportURL   https://github.com/terasaki-8910/Piccoma_Extension/issues
 // @match        https://piccoma.com/web/genre/product/list/*
 // @match        https://piccoma.com/web/theme/product/list/*
@@ -447,6 +448,7 @@
         filters: {
           show: { novel: true, webtoon: true, manga: true },
           excludeAppOnly: false,
+          excludeDuplicates: false,
           updated_at: EPOCH
         },
         external_search_templates: {
@@ -695,6 +697,19 @@
         filters: {
           ...state.settings.filters,
           excludeAppOnly: !state.settings.filters.excludeAppOnly,
+          updated_at: now()
+        }
+      }
+    });
+  }
+  function toggleExcludeDuplicates() {
+    persist({
+      ...state,
+      settings: {
+        ...state.settings,
+        filters: {
+          ...state.settings.filters,
+          excludeDuplicates: !state.settings.filters.excludeDuplicates,
           updated_at: now()
         }
       }
@@ -949,7 +964,7 @@
   function getKnownTotalPage() {
     return knownTotalPage;
   }
-  function seedKnownKeys() {
+  function syncKnownKeys() {
     document.querySelectorAll('a[href*="/web/product/"]').forEach((a2) => {
       const key = productKeyFromUrl(a2.href);
       if (key) knownKeys.add(key);
@@ -998,7 +1013,7 @@
   function injectProducts(products) {
     const grid = findGrid();
     if (!grid) return;
-    if (knownKeys.size === 0) seedKnownKeys();
+    syncKnownKeys();
     const frag = document.createDocumentFragment();
     for (const p2 of products) {
       const key = String(p2.id);
@@ -1028,17 +1043,34 @@
       'body[data-pk-hide-manga] li[data-pk-medium="manga"] { display: none !important; }',
       'body[data-pk-hide-novel] li[data-pk-medium="novel"] { display: none !important; }',
       'body[data-pk-hide-webtoon] li[data-pk-medium="webtoon"] { display: none !important; }',
-      'body[data-pk-hide-apponly] li[data-pk-apponly="1"] { display: none !important; }'
+      'body[data-pk-hide-apponly] li[data-pk-apponly="1"] { display: none !important; }',
+      'body[data-pk-hide-duplicates] li[data-pk-duplicate="1"] { display: none !important; }'
     ].join("\n");
     document.head.appendChild(style);
   }
   function applyFilters() {
-    const { show, excludeAppOnly } = getState().settings.filters;
+    const { show, excludeAppOnly, excludeDuplicates } = getState().settings.filters;
     const root = document.body;
     root.toggleAttribute("data-pk-hide-manga", !show.manga);
     root.toggleAttribute("data-pk-hide-novel", !show.novel);
     root.toggleAttribute("data-pk-hide-webtoon", !show.webtoon);
-    root.toggleAttribute("data-pk-hide-apponly", excludeAppOnly);
+    root.toggleAttribute("data-pk-hide-apponly", !!excludeAppOnly);
+    root.toggleAttribute("data-pk-hide-duplicates", !!excludeDuplicates);
+  }
+  function markDuplicateProducts() {
+    const seen = /* @__PURE__ */ new Set();
+    document.querySelectorAll('a[href*="/web/product/"]').forEach((a2) => {
+      const key = productKeyFromUrl(a2.href);
+      if (!key) return;
+      const li = a2.closest("li");
+      if (!li) return;
+      if (seen.has(key)) {
+        li.setAttribute("data-pk-duplicate", "1");
+      } else {
+        seen.add(key);
+        li.removeAttribute("data-pk-duplicate");
+      }
+    });
   }
   function tagClassifiedProducts(products) {
     const byKey = /* @__PURE__ */ new Map();
@@ -1086,14 +1118,16 @@
     subscribe(applyFilters);
     void sharedLoader.load(1).then((page) => {
       knownTotalPage = page.total_page;
-      if (knownKeys.size === 0) seedKnownKeys();
       tagClassifiedProducts(page.products);
       applyFilters();
+      markDuplicateProducts();
     }).catch(() => void 0);
     ensureClassified();
+    markDuplicateProducts();
     const observer = new MutationObserver(() => {
       try {
         ensureClassified();
+        markDuplicateProducts();
       } catch {
         observer.disconnect();
       }
@@ -1236,6 +1270,7 @@
     const tickPages = knownTotalPage2 ? computeTickPages(knownTotalPage2) : [];
     const toggleFilterMedium$1 = q((medium) => toggleFilterMedium(medium), []);
     const toggleExcludeAppOnly$1 = q(() => toggleExcludeAppOnly(), []);
+    const toggleExcludeDuplicates$1 = q(() => toggleExcludeDuplicates(), []);
     const [exportOutput, setExportOutput] = d("");
     const doExport = q(() => {
       setExportOutput(doExportText());
@@ -1298,6 +1333,7 @@
       doJumpTitle,
       toggleFilterMedium: toggleFilterMedium$1,
       toggleExcludeAppOnly: toggleExcludeAppOnly$1,
+      toggleExcludeDuplicates: toggleExcludeDuplicates$1,
       savedItems: getState().saved_items.filter((i2) => i2.deleted_at === null),
       toggleSavedStar,
       deleteAllSaved: deleteAllSaved$1,
@@ -1683,6 +1719,25 @@
               columnNumber: 13
             },
             this
+          ),
+          /* @__PURE__ */ u$1(
+            "button",
+            {
+              type: "button",
+              class: `pk-chip pk-chip--ghost${s2.appState.settings.filters.excludeDuplicates ? " is-active" : ""}`,
+              "data-testid": "pk-filter-duplicates",
+              "aria-pressed": s2.appState.settings.filters.excludeDuplicates,
+              onClick: s2.toggleExcludeDuplicates,
+              children: "重複を除外"
+            },
+            void 0,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 90,
+              columnNumber: 13
+            },
+            this
           )
         ] }, void 0, true, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
@@ -1708,20 +1763,20 @@
             false,
             {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 94,
+              lineNumber: 103,
               columnNumber: 11
             },
             this
           ),
           /* @__PURE__ */ u$1("button", { type: "button", class: "pk-btn", "data-testid": "pk-jump-bottom", onClick: s2.doJumpBottom, children: "最下部へ" }, void 0, false, {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 103,
+            lineNumber: 112,
             columnNumber: 11
           }, this),
           /* @__PURE__ */ u$1("label", { class: "pk-jumpto", children: [
             /* @__PURE__ */ u$1("span", { children: "作品名でジャンプ" }, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 107,
+              lineNumber: 116,
               columnNumber: 13
             }, this),
             /* @__PURE__ */ u$1(
@@ -1744,14 +1799,14 @@
               false,
               {
                 fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                lineNumber: 108,
+                lineNumber: 117,
                 columnNumber: 13
               },
               this
             )
           ] }, void 0, true, {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 106,
+            lineNumber: 115,
             columnNumber: 11
           }, this),
           /* @__PURE__ */ u$1(
@@ -1768,7 +1823,7 @@
             false,
             {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 123,
+              lineNumber: 132,
               columnNumber: 11
             },
             this
@@ -1777,17 +1832,17 @@
             s2.progress ? `${s2.progress.page} / ${s2.progress.totalPage} ページ取得中（${s2.progress.loadedCount} / ${s2.progress.totalCount} 作品）` : "取得中…",
             /* @__PURE__ */ u$1("button", { type: "button", class: "pk-link", "data-testid": "pk-cancel-run", onClick: s2.cancelRun, children: "キャンセル" }, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 137,
+              lineNumber: 146,
               columnNumber: 15
             }, this)
           ] }, void 0, true, {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 133,
+            lineNumber: 142,
             columnNumber: 13
           }, this) : null
         ] }, void 0, true, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 93,
+          lineNumber: 102,
           columnNumber: 9
         }, this),
         s2.knownTotalPage !== null && s2.knownTotalPage > 1 ? /* @__PURE__ */ u$1("div", { class: "pk-panel__section pk-panel__section--range", children: [
@@ -1797,7 +1852,7 @@
             " ページ）"
           ] }, void 0, true, {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 146,
+            lineNumber: 155,
             columnNumber: 13
           }, this),
           /* @__PURE__ */ u$1("div", { class: "pk-range__ticks", role: "group", "aria-label": "ロードするページを選択", children: s2.tickPages.map((page) => /* @__PURE__ */ u$1(
@@ -1814,32 +1869,32 @@
             false,
             {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 149,
+              lineNumber: 158,
               columnNumber: 17
             },
             this
           )) }, void 0, false, {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 147,
+            lineNumber: 156,
             columnNumber: 13
           }, this)
         ] }, void 0, true, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 145,
+          lineNumber: 154,
           columnNumber: 11
         }, this) : null,
         s2.runError ? /* @__PURE__ */ u$1("div", { class: "pk-panel__section pk-panel__section--error", role: "alert", "data-testid": "pk-run-error", children: /* @__PURE__ */ u$1("span", { children: s2.runError }, void 0, false, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 166,
+          lineNumber: 175,
           columnNumber: 13
         }, this) }, void 0, false, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 165,
+          lineNumber: 174,
           columnNumber: 11
         }, this) : null,
         /* @__PURE__ */ u$1(SavedList, { state: s2 }, void 0, false, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 170,
+          lineNumber: 179,
           columnNumber: 9
         }, this)
       ] }, void 0, true, {
@@ -1884,7 +1939,7 @@
           onClick: () => setOpen((v2) => !v2),
           children: /* @__PURE__ */ u$1(MoreIcon, {}, void 0, false, {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 214,
+            lineNumber: 223,
             columnNumber: 9
           }, this)
         },
@@ -1892,7 +1947,7 @@
         false,
         {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 204,
+          lineNumber: 213,
           columnNumber: 7
         },
         this
@@ -1900,7 +1955,7 @@
       open ? /* @__PURE__ */ u$1("div", { ref: menuRef, class: "pk-data-menu__popover", role: "menu", "data-testid": "pk-data-menu", children: [
         /* @__PURE__ */ u$1("button", { type: "button", class: "pk-data-menu__item", "data-testid": "pk-export", onClick: s2.doExport, children: "エクスポート" }, void 0, false, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 218,
+          lineNumber: 227,
           columnNumber: 11
         }, this),
         s2.exportOutput ? /* @__PURE__ */ u$1(
@@ -1915,7 +1970,7 @@
           false,
           {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 222,
+            lineNumber: 231,
             columnNumber: 13
           },
           this
@@ -1936,7 +1991,7 @@
           false,
           {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 230,
+            lineNumber: 239,
             columnNumber: 11
           },
           this
@@ -1960,7 +2015,7 @@
           false,
           {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 238,
+            lineNumber: 247,
             columnNumber: 11
           },
           this
@@ -1979,7 +2034,7 @@
           false,
           {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 251,
+            lineNumber: 260,
             columnNumber: 11
           },
           this
@@ -1998,7 +2053,7 @@
             false,
             {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 262,
+              lineNumber: 271,
               columnNumber: 15
             },
             this
@@ -2016,34 +2071,34 @@
             false,
             {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 269,
+              lineNumber: 278,
               columnNumber: 15
             },
             this
           )
         ] }, void 0, true, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 261,
+          lineNumber: 270,
           columnNumber: 13
         }, this) : null,
         s2.importError ? /* @__PURE__ */ u$1("p", { class: "pk-io__error", children: s2.importError }, void 0, false, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 279,
+          lineNumber: 288,
           columnNumber: 28
         }, this) : null,
         s2.importSuccess ? /* @__PURE__ */ u$1("p", { class: "pk-io__success", "data-testid": "pk-import-success", children: "取り込みました" }, void 0, false, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 281,
+          lineNumber: 290,
           columnNumber: 13
         }, this) : null
       ] }, void 0, true, {
         fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-        lineNumber: 217,
+        lineNumber: 226,
         columnNumber: 9
       }, this) : null
     ] }, void 0, true, {
       fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-      lineNumber: 203,
+      lineNumber: 212,
       columnNumber: 5
     }, this);
   }
@@ -2061,7 +2116,7 @@
           "）"
         ] }, void 0, true, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 302,
+          lineNumber: 311,
           columnNumber: 9
         }, this),
         s2.savedItems.length > 0 ? /* @__PURE__ */ u$1("div", { class: "pk-panel__saved-header-actions", children: [
@@ -2077,7 +2132,7 @@
                 onClick: () => s2.setSavedViewMode("grid"),
                 children: /* @__PURE__ */ u$1(GridIcon, {}, void 0, false, {
                   fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                  lineNumber: 315,
+                  lineNumber: 324,
                   columnNumber: 17
                 }, this)
               },
@@ -2085,7 +2140,7 @@
               false,
               {
                 fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                lineNumber: 307,
+                lineNumber: 316,
                 columnNumber: 15
               },
               this
@@ -2101,7 +2156,7 @@
                 onClick: () => s2.setSavedViewMode("list"),
                 children: /* @__PURE__ */ u$1(ListIcon, {}, void 0, false, {
                   fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                  lineNumber: 325,
+                  lineNumber: 334,
                   columnNumber: 17
                 }, this)
               },
@@ -2109,7 +2164,7 @@
               false,
               {
                 fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                lineNumber: 317,
+                lineNumber: 326,
                 columnNumber: 15
               },
               this
@@ -2129,14 +2184,14 @@
               false,
               {
                 fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                lineNumber: 329,
+                lineNumber: 338,
                 columnNumber: 21
               },
               this
             )) : null
           ] }, void 0, true, {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 306,
+            lineNumber: 315,
             columnNumber: 13
           }, this),
           /* @__PURE__ */ u$1(
@@ -2150,7 +2205,7 @@
               onClick: () => setConfirmingDeleteAll(true),
               children: /* @__PURE__ */ u$1(TrashIcon, {}, void 0, false, {
                 fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                lineNumber: 351,
+                lineNumber: 360,
                 columnNumber: 15
               }, this)
             },
@@ -2158,19 +2213,19 @@
             false,
             {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 343,
+              lineNumber: 352,
               columnNumber: 13
             },
             this
           )
         ] }, void 0, true, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 305,
+          lineNumber: 314,
           columnNumber: 11
         }, this) : null
       ] }, void 0, true, {
         fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-        lineNumber: 301,
+        lineNumber: 310,
         columnNumber: 7
       }, this),
       confirmingDeleteAll ? /* @__PURE__ */ u$1(
@@ -2183,7 +2238,7 @@
           children: [
             /* @__PURE__ */ u$1("p", { class: "pk-confirm-banner__text", children: "保存した作品を全て削除します。この操作は取り消せません。" }, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 364,
+              lineNumber: 373,
               columnNumber: 11
             }, this),
             /* @__PURE__ */ u$1("div", { class: "pk-confirm-banner__actions", children: [
@@ -2200,7 +2255,7 @@
                 false,
                 {
                   fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                  lineNumber: 366,
+                  lineNumber: 375,
                   columnNumber: 13
                 },
                 this
@@ -2218,14 +2273,14 @@
                 false,
                 {
                   fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-                  lineNumber: 374,
+                  lineNumber: 383,
                   columnNumber: 13
                 },
                 this
               )
             ] }, void 0, true, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 365,
+              lineNumber: 374,
               columnNumber: 11
             }, this)
           ]
@@ -2234,14 +2289,14 @@
         true,
         {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 358,
+          lineNumber: 367,
           columnNumber: 9
         },
         this
       ) : null,
       s2.savedItems.length === 0 ? /* @__PURE__ */ u$1("p", { class: "pk-panel__saved-empty", children: "保存した作品はまだありません。" }, void 0, false, {
         fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-        lineNumber: 387,
+        lineNumber: 396,
         columnNumber: 9
       }, this) : /* @__PURE__ */ u$1(
         "div",
@@ -2250,7 +2305,7 @@
           "data-columns": s2.savedViewMode === "grid" ? s2.savedGridColumns : void 0,
           children: s2.savedItems.map((item) => /* @__PURE__ */ u$1(SavedCard, { item, state: s2 }, `${item.product_key}:${item.list_type}`, false, {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 394,
+            lineNumber: 403,
             columnNumber: 13
           }, this))
         },
@@ -2258,14 +2313,14 @@
         false,
         {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 389,
+          lineNumber: 398,
           columnNumber: 9
         },
         this
       )
     ] }, void 0, true, {
       fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-      lineNumber: 300,
+      lineNumber: 309,
       columnNumber: 5
     }, this);
   }
@@ -2287,11 +2342,11 @@
       /* @__PURE__ */ u$1("div", { class: "pk-card__thumb", children: [
         /* @__PURE__ */ u$1("a", { href: item.url, target: "_blank", rel: "noopener", children: item.thumbnail_url ? /* @__PURE__ */ u$1("img", { src: item.thumbnail_url, alt: "" }, void 0, false, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 425,
+          lineNumber: 434,
           columnNumber: 33
         }, this) : null }, void 0, false, {
           fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-          lineNumber: 424,
+          lineNumber: 433,
           columnNumber: 9
         }, this),
         /* @__PURE__ */ u$1(
@@ -2305,7 +2360,7 @@
             onClick: unstar,
             children: /* @__PURE__ */ u$1(StarFilledIcon, {}, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 435,
+              lineNumber: 444,
               columnNumber: 11
             }, this)
           },
@@ -2313,7 +2368,7 @@
           false,
           {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 427,
+            lineNumber: 436,
             columnNumber: 9
           },
           this
@@ -2328,11 +2383,11 @@
             onClick: copy,
             children: copied ? /* @__PURE__ */ u$1(CheckIcon, {}, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 444,
+              lineNumber: 453,
               columnNumber: 21
             }, this) : /* @__PURE__ */ u$1(CopyIcon, {}, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 444,
+              lineNumber: 453,
               columnNumber: 37
             }, this)
           },
@@ -2340,27 +2395,27 @@
           false,
           {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 437,
+            lineNumber: 446,
             columnNumber: 9
           },
           this
         )
       ] }, void 0, true, {
         fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-        lineNumber: 423,
+        lineNumber: 432,
         columnNumber: 7
       }, this),
       /* @__PURE__ */ u$1("div", { class: "pk-card__body", children: /* @__PURE__ */ u$1("p", { class: "pk-card__title", children: /* @__PURE__ */ u$1("a", { href: item.url, target: "_blank", rel: "noopener", children: item.title }, void 0, false, {
         fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-        lineNumber: 449,
+        lineNumber: 458,
         columnNumber: 11
       }, this) }, void 0, false, {
         fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-        lineNumber: 448,
+        lineNumber: 457,
         columnNumber: 9
       }, this) }, void 0, false, {
         fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-        lineNumber: 447,
+        lineNumber: 456,
         columnNumber: 7
       }, this),
       /* @__PURE__ */ u$1("div", { class: "pk-card__list-actions", children: [
@@ -2375,7 +2430,7 @@
             onClick: unstar,
             children: /* @__PURE__ */ u$1(StarFilledIcon, {}, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 465,
+              lineNumber: 474,
               columnNumber: 11
             }, this)
           },
@@ -2383,7 +2438,7 @@
           false,
           {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 457,
+            lineNumber: 466,
             columnNumber: 9
           },
           this
@@ -2398,11 +2453,11 @@
             onClick: copy,
             children: copied ? /* @__PURE__ */ u$1(CheckIcon, {}, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 474,
+              lineNumber: 483,
               columnNumber: 21
             }, this) : /* @__PURE__ */ u$1(CopyIcon, {}, void 0, false, {
               fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-              lineNumber: 474,
+              lineNumber: 483,
               columnNumber: 37
             }, this)
           },
@@ -2410,19 +2465,19 @@
           false,
           {
             fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-            lineNumber: 467,
+            lineNumber: 476,
             columnNumber: 9
           },
           this
         )
       ] }, void 0, true, {
         fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-        lineNumber: 456,
+        lineNumber: 465,
         columnNumber: 7
       }, this)
     ] }, void 0, true, {
       fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
-      lineNumber: 420,
+      lineNumber: 429,
       columnNumber: 5
     }, this);
   }

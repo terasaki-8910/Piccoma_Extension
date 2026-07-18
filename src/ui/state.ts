@@ -74,6 +74,7 @@ export function usePikkomaState() {
 
   const toggleFilterMedium = useCallback((medium: Medium) => store.toggleFilterMedium(medium), []);
   const toggleExcludeAppOnly = useCallback(() => store.toggleExcludeAppOnly(), []);
+  const toggleExcludeDuplicates = useCallback(() => store.toggleExcludeDuplicates(), []);
 
   const [exportOutput, setExportOutput] = useState('');
   const doExport = useCallback(() => {
@@ -140,6 +141,7 @@ export function usePikkomaState() {
     doJumpTitle,
     toggleFilterMedium,
     toggleExcludeAppOnly,
+    toggleExcludeDuplicates,
     savedItems: store.getState().saved_items.filter((i) => i.deleted_at === null),
     toggleSavedStar,
     deleteAllSaved,
