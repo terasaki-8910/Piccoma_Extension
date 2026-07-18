@@ -137,6 +137,67 @@ test('ピッコマ純正ロード相当の未分類カードにもフィルタ�
   await expect(mangaCard).toBeVisible();
 });
 
+// Webtoon等が完全には除外されない不具合の回帰テスト: ピッコマ純正の無限スクロールが、当拡張が
+// 既に分類済みの商品を「別の(重複)DOM要素」として再度差し込むケースを模す。以前は
+// classification マップに商品キーが載っている、という理由だけで2つ目の要素への
+// data-pk-medium 付与がスキップされ、その要素だけがフィルタを無視して表示され続けていた。
+test('分類済み商品の重複DOM要素にもフィルタが効く(ピッコマ純正ロードの再挿入を模す)', async ({ page }) => {
+  const products = makeProducts(1, () => ({ is_smartoon: 1 })); // Webtoon 1件
+  await mockSite(page, { products, perPage: 30, totalCount: 1 });
+  await page.goto('https://piccoma.com/web/genre/product/list/2/K');
+  // ピッコマがサーバレンダ済みの初期カードを模す(当拡張の injectProducts を一切経由しない。
+  // E21 と同じパターン: 生カードには data-product-key は無いので href で識別する)。
+  await page.evaluate(() => {
+    const ul = document.querySelector('.PCOM-prdTile ul');
+    if (!ul) throw new Error('grid not found');
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '/web/product/500000';
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'PCOM-prdList_title';
+    const span = document.createElement('span');
+    span.textContent = '作品1';
+    titleWrap.appendChild(span);
+    a.appendChild(titleWrap);
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+  await page.addScriptTag({ content: distUserScript() });
+
+  const original = page.locator('li').filter({ has: page.locator('a[href="/web/product/500000"]') }).first();
+  // 初回表示で分類が確定するのを待つ。
+  await expect(original).toHaveAttribute('data-pk-medium', 'webtoon', { timeout: 10000 });
+
+  // 同じ商品を指す「重複」<li><a> を、当拡張の injectProducts を経由せず直接 DOM へ追加する
+  // (=ピッコマ自身の内部カーソルによる再挿入を模す。当拡張からは区別できないため
+  //  data-pk-test-duplicate だけをテスト側の目印として付与する)。
+  await page.evaluate(() => {
+    const ul = document.querySelector('.PCOM-prdTile ul');
+    if (!ul) throw new Error('grid not found');
+    const li = document.createElement('li');
+    li.setAttribute('data-pk-test-duplicate', '1');
+    const a = document.createElement('a');
+    a.href = '/web/product/500000';
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'PCOM-prdList_title';
+    const span = document.createElement('span');
+    span.textContent = '重複カード';
+    titleWrap.appendChild(span);
+    a.appendChild(titleWrap);
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+
+  const duplicate = page.locator('li[data-pk-test-duplicate="1"]');
+  await expect(duplicate).toHaveAttribute('data-pk-medium', 'webtoon', { timeout: 10000 });
+
+  await page.getByTestId('pk-launch').click();
+  await page.getByTestId('pk-filter-webtoon').click(); // Webtoon を除外
+
+  await expect(duplicate).toBeHidden();
+  await expect(original).toBeHidden();
+});
+
 // 保存の取消: 保存一覧の星バッジをもう一度押すと保存が解除される。
 test('保存一覧から星で保存を取り消せる', async ({ page }) => {
   const products = makeProducts(1);

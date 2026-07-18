@@ -8,6 +8,9 @@ const ROOT = resolve(HERE, '../..');
 const FIXTURES = resolve(HERE, '../fixtures');
 
 export const GENRE_URL = 'https://piccoma.com/web/genre/product/list/2/K';
+// テーマ別一覧: ジャンル別と URL形・next_page/list API・商品カード構造が同一と実サイトで実測確認済み
+// （result_id の意味空間と list_type=T が違うだけ）。
+export const THEME_URL = 'https://piccoma.com/web/theme/product/list/1/K';
 
 /** ビルド済み userscript を読み込む。未ビルドなら明示エラー（= E2E は要ビルド）。 */
 export function distUserScript(): string {
@@ -23,6 +26,8 @@ export interface MockOptions {
   totalCount?: number;
   /** true の場合、一覧 API を壊れた JSON で返す（E7 用）。 */
   brokenApi?: boolean;
+  /** モックするページURL(既定はジャンル別一覧)。テーマ別一覧の検証時は THEME_URL を渡す。 */
+  url?: string;
 }
 
 /** piccoma のドキュメントと一覧 API を fixtures で差し替える。実サイトへはアクセスしない。 */
@@ -32,8 +37,9 @@ export async function mockSite(page: Page, opts: MockOptions = {}): Promise<void
   const perPage = opts.perPage ?? 30;
   const totalCount = opts.totalCount ?? products.length;
   const totalPage = Math.max(1, Math.ceil(totalCount / perPage));
+  const url = opts.url ?? GENRE_URL;
 
-  await page.route(GENRE_URL, (route) =>
+  await page.route(url, (route) =>
     route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }),
   );
 
@@ -92,6 +98,11 @@ export async function copiedTexts(page: Page): Promise<string[]> {
 
 /** 一覧に居る状態を作り、ビルド済み userscript を注入する。 */
 export async function bootOnGenrePage(page: Page): Promise<void> {
+  await bootOnListPage(page, GENRE_URL);
+}
+
+/** ジャンル別/テーマ別など、一覧ページの種類を問わず起動する版(url を明示指定)。 */
+export async function bootOnListPage(page: Page, url: string): Promise<void> {
   // Playwright 内蔵の実 Chromium は showSaveFilePicker を持つため、エクスポート操作が実際の
   // ネイティブ保存ダイアログを開こうとしてテストがハングする。未対応環境(Safari/一部の
   // ユーザースクリプトのサンドボックス化されたコンテキスト等)を模して無効化し、
@@ -100,7 +111,7 @@ export async function bootOnGenrePage(page: Page): Promise<void> {
     // showSaveFilePicker は Window.prototype 由来のため delete では消えない。直接上書きする。
     Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true });
   });
-  await page.goto(GENRE_URL);
+  await page.goto(url);
   await page.addScriptTag({ content: distUserScript() });
 }
 

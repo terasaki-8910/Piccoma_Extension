@@ -13,7 +13,7 @@ export default defineConfig({
         description:
           'ピッコマのジャンル一覧を快適にする: 媒体フィルタ・最後に見た・保存・全件ロード・外部検索・インポート/エクスポート',
         version: '0.1.0',
-        match: [INJECTION_MATCH],
+        match: INJECTION_MATCH,
         grant: ['GM.getValue', 'GM.setValue', 'GM.deleteValue'],
         'run-at': 'document-idle',
       },

@@ -53,25 +53,31 @@ describe('A2: メタブロックの必須キー', () => {
     expect(meta['@run-at'] ?? []).toContain('document-idle');
   });
 
-  it('@match に一覧ページのパターンを含む', () => {
+  it('@match にジャンル別/テーマ別一覧ページのパターンを含む', () => {
     expect(meta['@match'] ?? []).toContain('https://piccoma.com/web/genre/product/list/*');
+    expect(meta['@match'] ?? []).toContain('https://piccoma.com/web/theme/product/list/*');
   });
 });
 
-describe('A3: @match は genre/product/list/* に限定', () => {
+describe('A3: @match は 一覧系(genre/theme)の product/list/* に限定', () => {
   it('全ての @match が一覧プレフィックス配下で、広すぎる/ビューアURLに一致しない', () => {
     const matches = meta['@match'] ?? [];
     expect(matches.length).toBeGreaterThan(0);
+    const allowedPrefixes = [
+      'https://piccoma.com/web/genre/product/list/',
+      'https://piccoma.com/web/theme/product/list/',
+    ];
     for (const pat of matches) {
-      expect(pat.startsWith('https://piccoma.com/web/genre/product/list/')).toBe(true);
+      expect(allowedPrefixes.some((prefix) => pat.startsWith(prefix))).toBe(true);
     }
-    // 広域・ビューアパターンを含まない。
+    // 広域・ビューア・他系一覧(ランキング等)パターンを含まない。
     const forbidden = [
       'https://piccoma.com/*',
       'https://piccoma.com/web/*',
       '*://piccoma.com/*',
       'https://piccoma.com/web/product/*',
       'https://piccoma.com/web/viewer/*',
+      'https://piccoma.com/web/ranking/*',
     ];
     for (const bad of forbidden) expect(matches).not.toContain(bad);
   });

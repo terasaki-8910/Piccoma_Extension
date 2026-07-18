@@ -54,7 +54,8 @@ function getParams(): ListParams | null {
 
 function genreKeyForCache(): string | null {
   const params = getParams();
-  return params ? `${params.result_id}:${params.sort_type}` : null;
+  // list_type を含めるのは、ジャンルIDとテーマIDが別の意味空間のため(result_id だけでは衝突し得る)。
+  return params ? `${params.list_type}:${params.result_id}:${params.sort_type}` : null;
 }
 
 // ---- 永続ページキャッシュ(再訪時に同じページを何度も取得し直さない) ----
@@ -287,21 +288,41 @@ function tagClassifiedProducts(products: RealGridProduct[]): void {
 
 /** 未分類の実DOM要素(ピッコマ純正ロード分など、当モジュールが取得していない商品)を、DOM順の位置から
  * page_id を逆算して分類する。ピッコマの並び順は一覧APIと同一のため、N番目の要素は必ず ceil(N/30)
- * ページ目に含まれる。取得できるまでは data-pk-pending を付けて一旦隠す(フィルタの約束を破らない)。 */
+ * ページ目に含まれる。取得できるまでは data-pk-pending を付けて一旦隠す(フィルタの約束を破らない)。
+ *
+ * 実運用で発覚したバグ(Webtoon 等が完全には除外されない)の原因: 未分類判定を「商品キー単位の
+ * classification マップ」だけで行っており、同じ商品を指す2つ目の DOM 要素(ピッコマ純正の無限
+ * スクロールが、当モジュールが自前注入/分類済みの商品を独自の内部カーソルで再度差し込んだ場合に
+ * 起こり得る)は、キーが既に classification に載っているという理由だけで早期returnし、その
+ * 「2つ目の要素自身」には data-pk-medium が一切付与されないまま残っていた。CSS属性方式のフィルタは
+ * 属性が無い要素には効かないため、その重複要素だけがフィルタを無視して表示され続けていた。
+ * 対策: 要素自身の data-pk-medium 属性の有無で判定し、キーは既知だが要素が未タグの場合はキャッシュ
+ * 済みの分類結果を新規フェッチ無しでその場に適用する。 */
 function ensureClassified(): void {
   const anchors = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href*="/web/product/"]'));
   anchors.forEach((a, idx) => {
     const key = productKeyFromUrl(a.href);
-    if (!key || classification.has(key)) return;
+    if (!key) return;
     const li = a.closest('li');
-    if (li && !li.hasAttribute('data-pk-medium')) li.setAttribute('data-pk-pending', '1');
+    if (!li || li.hasAttribute('data-pk-medium')) return;
+
+    const cached = classification.get(key);
+    if (cached) {
+      li.removeAttribute('data-pk-pending');
+      li.setAttribute('data-pk-medium', cached.medium);
+      if (cached.isAppOnly) li.setAttribute('data-pk-apponly', '1');
+      else li.removeAttribute('data-pk-apponly');
+      return;
+    }
+
+    li.setAttribute('data-pk-pending', '1');
     const pageId = pageIdForIndex(idx + 1, PER_PAGE);
     void sharedLoader
       .load(pageId)
       .then((page) => tagClassifiedProducts(page.products))
       .catch(() => {
         // 分類できなくても機能を止めない。取得失敗時は表示のまま維持する(過剰に隠さない)。
-        if (li) li.removeAttribute('data-pk-pending');
+        li.removeAttribute('data-pk-pending');
       });
   });
 }

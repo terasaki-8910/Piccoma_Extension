@@ -11,7 +11,9 @@ import { allStyles } from './styles';
 
 function currentGenreKey(): string | null {
   const params = parseListParams(window.location.href);
-  return params ? `${params.result_id}:${params.sort_type}` : null;
+  // list_type を含めるのは、ジャンルIDとテーマIDが別の意味空間のため(例: ジャンル1とテーマ1が
+  // result_id だけ見ると衝突し、最後に見た/ページキャッシュが混同されてしまう)。
+  return params ? `${params.list_type}:${params.result_id}:${params.sort_type}` : null;
 }
 
 const PROCESSED_ATTR = 'data-pk-overlay';

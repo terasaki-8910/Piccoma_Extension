@@ -1,7 +1,10 @@
 # SPEC — Pikkoma Extension (userscript / ローカル完結 + JSON インポート/エクスポート)
 
-漫画サイト「ピッコマ」(https://piccoma.com/web/) のジャンル一覧を快適にするユーザスクリプト。
-初期対象ページ: `https://piccoma.com/web/genre/product/list/2/K`（ファンタジー等のジャンル一覧）。
+漫画サイト「ピッコマ」(https://piccoma.com/web/) のジャンル別/テーマ別一覧を快適にするユーザスクリプト。
+対象ページ: `https://piccoma.com/web/genre/product/list/{ジャンルID}/{ソート}`(全ジャンル対応)、
+および `https://piccoma.com/web/theme/product/list/{テーマID}/{ソート}`(テーマ別一覧。実サイトで
+`next_page/list` API・商品カード構造がジャンル別と完全一致することを実測確認済み)。
+ランキング/週間/シリーズ等の他系一覧は URL形・API形が異なるため対象外(詳細は TASKS.md)。
 
 ## 決定事項（intake で確定）
 
@@ -58,8 +61,12 @@
 一覧はサーバレンダ + 無限スクロールで、スクロール時に**同一オリジンの JSON API**を叩いて次ページを足していく。
 この API を直接使うのが最も堅牢（DOM スクレイプ不要）。
 
-- エンドポイント: `GET https://piccoma.com/web/next_page/list?result_id={genre}&list_type=G&sort_type={sort}&page_id={n}`
+- エンドポイント: `GET https://piccoma.com/web/next_page/list?result_id={id}&list_type={G|T}&sort_type={sort}&page_id={n}`
   - `/web/genre/product/list/2/K` → `result_id=2`, `sort_type=K`, `list_type=G`。URL から機械的に導出可能。
+  - `/web/theme/product/list/1/K` → `result_id=1`, `sort_type=K`, `list_type=T`。ジャンル別と
+    URL形・レスポンス形が完全一致することを実測確認済み（2026-07-18 追加確認）。ジャンルIDと
+    テーマIDは別の意味空間のため、キャッシュ/最後に見た等の内部キーには list_type も含める
+    （`src/core/api.ts` の `LIST_KINDS` テーブルが唯一のソース。新しい一覧種別が見つかれば1行足すだけ）。
   - `page_id` は 1 始まり。1ページ 30 件。末尾を越えると `products: []`（空）を返す（`page_id=99999` で確認）。
 - レスポンス: `application/json`。`{ status:0, data:{ products:[...], total_page, total_count } }`。
 - 作品オブジェクトのキー: `id`(数値, 安定キー=product_key), `title`, `img`(サムネ), `genre_tag_name`, `icon_type`,

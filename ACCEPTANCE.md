@@ -7,10 +7,12 @@ v1 はサーバを持たない（ローカル完結 + JSON インポート/エ�
 ## A. ビルド / メタデータ（機械）
 
 - A1. `pnpm build` が成功し、単一 `.user.js` を1つ出力する。
-- A2. 出力の userscript メタブロックに以下が存在: `@name`, `@version`, `@match https://piccoma.com/web/genre/product/list/*`,
+- A2. 出力の userscript メタブロックに以下が存在: `@name`, `@version`,
+      `@match https://piccoma.com/web/genre/product/list/*`, `@match https://piccoma.com/web/theme/product/list/*`,
       `@grant`（使用 GM API 分: storage / download / clipboard 等）, `@run-at document-idle`。
       → メタブロックを parse して各キー存在をアサートするテストが green。（v1 は外部通信が無いので `@connect` は不要。）
-- A3. `@match` は `genre/product/list/*` に限定され、`piccoma.com` 全体や作品ビューアURLに一致しない。パターンマッチのユニットテストが green。
+- A3. `@match` は一覧系(ジャンル別/テーマ別)の `product/list/*` に限定され、`piccoma.com` 全体や
+      作品ビューア・ランキング等の他系URLに一致しない。パターンマッチのユニットテストが green。
 
 ## B. Lint（機械 / CLAUDE.md 必須ルール）
 
@@ -37,6 +39,16 @@ v1 はサーバを持たない（ローカル完結 + JSON インポート/エ�
       バグの回帰テスト: 「インポートしても取り込みが起きない」「星を押しても保存一覧に追加されない」の
       原因。単純な `state = saved` 上書きに加え、読み込み前の `persist()` が即座に storage.set() していた
       ことでディスク上のデータも壊れていた二重の問題）。
+- C9. **複数タブ相当の同時書き込み**: 同一ストレージを共有する2つの独立したストアインスタンス
+      （別タブを模す）が、それぞれ星トグル等を行っても、後勝ちの全体上書きでお互いの保存を消さない
+      （`mergeState` による読む→マージ→書くの直列化）。書き込みを行っていない側も、明示的な
+      再同期(`resyncFromStorage`)で他方の変更を取り込める（実運用で発覚したバグの回帰テスト:
+      初回読み込みのレースを直しても「保存/インポートが反映されないことがある」報告が残っていた
+      原因— 通常の書き込みには一切マージが無かった）。
+- C10. **一覧種別の一般化**: ジャンル別一覧(`/web/genre/product/list/{id}/{sort}`)だけでなく、
+       テーマ別一覧(`/web/theme/product/list/{id}/{sort}`)からも `result_id`/`sort_type` に加え
+       正しい `list_type`(ジャンル別=G、テーマ別=T)を導出できる。実サイトで両者の
+       `next_page/list` API・商品カード構造が完全一致することを実測確認済み。
 
 ## D. インポート/エクスポート（機械）
 
@@ -95,6 +107,13 @@ v1 はサーバを持たない（ローカル完結 + JSON インポート/エ�
        即削除せず、確認バナー（キャンセル/実行の2択、破壊的操作と分かる配色）を経てから実行する。
        キャンセルすれば何も削除されない。実行後は保存一覧が0件になり、確認バナー・全削除ボタンとも
        消える。
+- E24. **分類済み商品の重複DOM要素にもフィルタが効く**: 実運用で発覚したバグ（Webtoon 等が完全には
+       除外されない）の回帰テスト。ピッコマ純正の無限スクロールが、当拡張が既に分類済みの商品を
+       別のDOM要素として再度差し込んだ場合でも、その要素に正しく `data-pk-medium` が付与されフィルタが
+       効く。
+- E25. **テーマ別一覧でもジャンル別一覧と同じ機能が動く**: パネル起動・媒体フィルタ・全件ロードが
+       テーマ別一覧(`/web/theme/product/list/{id}/{sort}`)でも同様に動き、`next_page/list` API には
+       正しい `list_type=T` で問い合わせる。
 
 ## F. 人手の統合スモーク（実サイト依存 — 機械判定できない、integration_accept で本人確認）
 

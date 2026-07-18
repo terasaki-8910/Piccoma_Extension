@@ -15,8 +15,6 @@ type Listener = () => void;
 
 let state: AppState = emptyState();
 let loaded = false;
-// 初回の storage.get() が終わる前に persist() が呼ばれたか(星トグル・インポート等)。
-let hadWriteBeforeLoad = false;
 const listeners = new Set<Listener>();
 const storage = createStorage();
 
@@ -24,34 +22,74 @@ function notify(): void {
   for (const l of listeners) l();
 }
 
-// storage.get() は GM.getValue 経由だと本物の非同期(メッセージパッシング)になりうり、解決までの間に
-// パネルからの操作(星トグル・インポート等)が先に state を更新することがある。実運用で発覚したバグ
-// (インポートしても保存一覧に反映されない/星を押しても保存されない)の原因は二重にあった:
-// (1) 単純に state = saved と上書きしていたため、読み込み完了時に読み込み前の操作がメモリ上で
-//     消えていた。(2) それとは別に、読み込み前の persist() が storage.set() で即書き込んでいたため、
-//     まだ読み終えていない過去のストレージ内容(前回セッションの保存済みデータ等)をディスク上で
-//     上書きして消してしまっていた -- 読み込み(get)の結果が返ってくる前に書き込み(set)が先に
-//     ディスクへ届くと、後から get が返す値そのものが既に欠落した状態になり、あとでいくら
-//     マージしても失われたデータは戻らない。
-// 対策: 読み込み前は persist() が state とリスナー通知はその場で即座に行いつつ(UIの体感は変えない)、
-// 実ディスクへの書き込みだけを読み込み完了まで遅らせる(下記 persist())。読み込み完了時は、読み込み前に
-// 書き込みが1回でもあった場合に限り、mergeState で解決した最終形を1回だけ書き戻す。
+function stateEquals(a: AppState, b: AppState): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// 実運用で発覚したバグ(星/インポートを反映しても保存一覧に反映されないことがある)の根本原因:
+// persist() が state 全体をそのまま storage.set() で書いており、ディスクの中身を一切読んでいなかった。
+// piccoma のジャンル一覧は複数タブで開くことが十分あり得るが、タブA が保存した直後にタブB が別の
+// 保存を書き込むと、タブB は「タブA の保存」を一切知らないまま自分の state 全体で上書きし、
+// タブA の保存がディスク上で消えていた。
+// 対策: 実ディスクへの書き込みは必ず「今のディスクの中身を読む → 自分の変更を mergeState でマージ →
+// 書き戻す」を1本の直列キュー(writeChain)で行う。マージ先に自分がまだ知らない差分があれば、
+// 自タブの state にも取り込む(他タブの変更を書き込みのタイミングで拾える)。GM ストレージ自体には
+// ロック機構が無いため、真に同一ミリ秒の同時書き込みまでは原理的に防げないが、次の操作や
+// resyncFromStorage() で自己修復する。
+let writeChain: Promise<void> = Promise.resolve();
+
+function queueDurableWrite(next: AppState): void {
+  writeChain = writeChain.then(async () => {
+    try {
+      const onDisk = (await storage.get(STORAGE_KEY)) as AppState | undefined;
+      const merged = onDisk ? mergeState(next, onDisk) : next;
+      await storage.set(STORAGE_KEY, merged);
+      if (!stateEquals(merged, state)) {
+        state = mergeState(state, merged);
+        notify();
+      }
+    } catch {
+      // 読み書きに失敗してもチェーン自体は必ず resolve させる(以後の書き込みを止めない)。
+    }
+  });
+}
+
 const loadPromise: Promise<void> = (async () => {
-  const saved = (await storage.get(STORAGE_KEY)) as AppState | undefined;
-  if (saved) state = mergeState(state, saved);
+  try {
+    const saved = (await storage.get(STORAGE_KEY)) as AppState | undefined;
+    if (saved) state = mergeState(state, saved);
+  } catch {
+    // 読み込めなくても空状態のまま続行する。
+  }
   loaded = true;
-  if (hadWriteBeforeLoad) void storage.set(STORAGE_KEY, state);
   notify();
 })();
 
 function persist(next: AppState): void {
   state = next;
-  if (loaded) {
-    void storage.set(STORAGE_KEY, next);
-  } else {
-    hadWriteBeforeLoad = true;
-  }
   notify();
+  queueDurableWrite(next);
+}
+
+/** 全ての持続化書き込みが完了する Promise(テスト/明示的な同期待ち用)。 */
+export function whenSynced(): Promise<void> {
+  return writeChain;
+}
+
+/** ディスク上の最新状態を取り込む(他タブでの変更をこのタブにも反映)。書き込みは行わない。
+ * パネルを開いた時などに呼ぶ。 */
+export async function resyncFromStorage(): Promise<void> {
+  try {
+    const onDisk = (await storage.get(STORAGE_KEY)) as AppState | undefined;
+    if (!onDisk) return;
+    const merged = mergeState(state, onDisk);
+    if (!stateEquals(merged, state)) {
+      state = merged;
+      notify();
+    }
+  } catch {
+    // 読めなくても既存の state のまま続行する。
+  }
 }
 
 export function getState(): AppState {

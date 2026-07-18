@@ -6,7 +6,7 @@
 
 # Pikkoma Extension
 
-A single userscript that makes the genre lists on the manga site Piccoma (https://piccoma.com/web/) easier to browse, via medium filtering, saving titles, position jumps, external search, and JSON sync. The initial target is `https://piccoma.com/web/genre/product/list/*` (genre lists such as Fantasy).
+A single userscript that makes the genre and theme lists on the manga site Piccoma (https://piccoma.com/web/) easier to browse, via medium filtering, saving titles, position jumps, external search, and JSON sync. It targets `https://piccoma.com/web/genre/product/list/*` (all genres) and `https://piccoma.com/web/theme/product/list/*` (theme lists).
 
 Everything runs locally. There is no server; cross-device sharing is done through exported/imported JSON files that the user distributes to each device (e.g. via Nextcloud).
 
@@ -28,7 +28,7 @@ For development / build:
 For users:
 
 1. Install the distributed single `.user.js` into your userscript manager.
-2. It targets `https://piccoma.com/web/genre/product/list/*` only. It does not run on other Piccoma pages (product detail, viewer, etc.).
+2. It targets `https://piccoma.com/web/genre/product/list/*` and `https://piccoma.com/web/theme/product/list/*` only. It does not run on other Piccoma pages (product detail, viewer, ranking, etc.).
 
 For developers (build from source):
 
@@ -57,7 +57,7 @@ Opening a genre list mounts a floating panel (launch button) plus overlay UI on 
 
 ## Output and behavior
 
-- Emits a single `.user.js`. Its metadata block contains `@name` / `@version` / `@match https://piccoma.com/web/genre/product/list/*` / `@grant` (storage / download / clipboard etc.) / `@run-at document-idle`. `@match` is limited to `genre/product/list/*` and does not match the whole site or product-viewer URLs.
+- Emits a single `.user.js`. Its metadata block contains `@name` / `@version` / `@match https://piccoma.com/web/genre/product/list/*` / `@match https://piccoma.com/web/theme/product/list/*` / `@grant` (storage / download / clipboard etc.) / `@run-at document-idle`. `@match` is limited to genre/theme `product/list/*` and does not match the whole site or product-viewer/ranking URLs.
 - Data is stored locally (`GM.setValue`/`GM.getValue`, with a localStorage fallback). v1 has no server and performs no external communication.
 - Export JSON format:
 

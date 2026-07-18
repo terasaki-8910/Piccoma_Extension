@@ -18,7 +18,8 @@ import {
 
 function genreKeyFromUrl(): string | null {
   const params = parseListParams(window.location.href);
-  return params ? `${params.result_id}:${params.sort_type}` : null;
+  // list_type を含めるのは、ジャンルIDとテーマIDが別の意味空間のため(result_id だけでは衝突し得る)。
+  return params ? `${params.list_type}:${params.result_id}:${params.sort_type}` : null;
 }
 
 export function usePikkomaState() {
@@ -36,6 +37,11 @@ export function usePikkomaState() {
   // total_page が判明するのは非同期(初回 fetch 後)なため、パネルを開いた時点で取り直す。
   useEffect(() => {
     setKnownTotalPage(getKnownTotalPage());
+  }, [panelOpen]);
+  // 他タブでの保存/インポートを、パネルを開くたびに取り込む(書き込みが無いタブは自分からは
+  // 気づけないため)。
+  useEffect(() => {
+    if (panelOpen) void store.resyncFromStorage();
   }, [panelOpen]);
 
   const togglePanel = useCallback(() => setPanelOpen((v) => !v), []);

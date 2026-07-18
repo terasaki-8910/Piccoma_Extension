@@ -6,7 +6,7 @@
 
 # Pikkoma Extension
 
-漫画サイト「ピッコマ」(https://piccoma.com/web/) のジャンル一覧を、媒体フィルタ・作品保存・位置ジャンプ・外部検索・JSON 同期で快適にする単一ユーザスクリプト。初期対象は `https://piccoma.com/web/genre/product/list/*`（ファンタジー等のジャンル一覧）。
+漫画サイト「ピッコマ」(https://piccoma.com/web/) のジャンル別/テーマ別一覧を、媒体フィルタ・作品保存・位置ジャンプ・外部検索・JSON 同期で快適にする単一ユーザスクリプト。対象は `https://piccoma.com/web/genre/product/list/*`（全ジャンル）と `https://piccoma.com/web/theme/product/list/*`（テーマ別一覧）。
 
 すべてローカルで完結する。デバイス間共有はサーバを持たず、JSON のエクスポート/インポートファイルを（Nextcloud 等で）ユーザが各デバイスへ配る方式。
 
