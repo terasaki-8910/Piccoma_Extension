@@ -57,6 +57,23 @@ describe('A2: メタブロックの必須キー', () => {
     expect(meta['@match'] ?? []).toContain('https://piccoma.com/web/genre/product/list/*');
     expect(meta['@match'] ?? []).toContain('https://piccoma.com/web/theme/product/list/*');
   });
+
+  it('GreasyFork 掲載用の @namespace / @author / @license MIT が存在', () => {
+    expect(meta['@namespace']?.[0]?.length).toBeGreaterThan(0);
+    expect(meta['@author']?.[0]?.length).toBeGreaterThan(0);
+    expect(meta['@license']).toContain('MIT');
+  });
+});
+
+describe('A4: GreasyFork のコードルール(難読化/圧縮コード禁止)への配慮', () => {
+  it('本文が minify されておらず、自前コードの関数名がそのまま残っている', () => {
+    const source = readFileSync(resolve(DIST, userJs[0]), 'utf8');
+    const body = source.slice(source.indexOf('// ==/UserScript=='));
+    // minify すると関数名は短い識別子に潰れる。可読なビルドでは自前関数名がソースのまま残る。
+    for (const fn of ['mountRealGridFiltering', 'ensureClassified', 'applyFilters', 'toggleStar']) {
+      expect(body).toContain(fn);
+    }
+  });
 });
 
 describe('A3: @match は 一覧系(genre/theme)の product/list/* に限定', () => {

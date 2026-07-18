@@ -1,7 +1,12 @@
 // ==UserScript==
 // @name         ピッコマ拡張（ジャンル一覧）
+// @namespace    https://greasyfork.org/users/1625091
 // @version      0.1.0
+// @author       terasaki-8910
 // @description  ピッコマのジャンル一覧を快適にする: 媒体フィルタ・最後に見た・保存・全件ロード・外部検索・インポート/エクスポート
+// @license      MIT
+// @homepage     https://github.com/terasaki-8910/Piccoma_Extension
+// @supportURL   https://github.com/terasaki-8910/Piccoma_Extension/issues
 // @match        https://piccoma.com/web/genre/product/list/*
 // @match        https://piccoma.com/web/theme/product/list/*
 // @grant        GM.deleteValue
@@ -1325,8 +1330,20 @@
         stroke: "currentColor",
         "stroke-width": "1.6",
         "stroke-linejoin": "round"
-      }
-    ) });
+      },
+      void 0,
+      false,
+      {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 7,
+        columnNumber: 7
+      },
+      this
+    ) }, void 0, false, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 6,
+      columnNumber: 5
+    }, this);
   }
   function StarFilledIcon() {
     return /* @__PURE__ */ u$1("svg", { viewBox: "0 0 24 24", width: "15", height: "15", "aria-hidden": "true", children: /* @__PURE__ */ u$1(
@@ -1335,18 +1352,46 @@
         d: "M12 3.5l2.47 5.01 5.53.8-4 3.9.94 5.5L12 16.9l-4.94 2.6.94-5.5-4-3.9 5.53-.8L12 3.5z",
         fill: "currentColor",
         stroke: "none"
-      }
-    ) });
+      },
+      void 0,
+      false,
+      {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 21,
+        columnNumber: 7
+      },
+      this
+    ) }, void 0, false, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 20,
+      columnNumber: 5
+    }, this);
   }
   function CloseIcon() {
     return /* @__PURE__ */ u$1("svg", { viewBox: "0 0 24 24", width: "16", height: "16", "aria-hidden": "true", children: [
-      /* @__PURE__ */ u$1("line", { x1: "6", y1: "6", x2: "18", y2: "18", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }),
-      /* @__PURE__ */ u$1("line", { x1: "18", y1: "6", x2: "6", y2: "18", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" })
-    ] });
+      /* @__PURE__ */ u$1("line", { x1: "6", y1: "6", x2: "18", y2: "18", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 42,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("line", { x1: "18", y1: "6", x2: "6", y2: "18", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 43,
+        columnNumber: 7
+      }, this)
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 41,
+      columnNumber: 5
+    }, this);
   }
   function CopyIcon() {
     return /* @__PURE__ */ u$1("svg", { viewBox: "0 0 24 24", width: "15", height: "15", "aria-hidden": "true", children: [
-      /* @__PURE__ */ u$1("rect", { x: "8", y: "8", width: "12", height: "12", rx: "1.5", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }),
+      /* @__PURE__ */ u$1("rect", { x: "8", y: "8", width: "12", height: "12", rx: "1.5", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 51,
+        columnNumber: 7
+      }, this),
       /* @__PURE__ */ u$1(
         "path",
         {
@@ -1355,9 +1400,21 @@
           stroke: "currentColor",
           "stroke-width": "1.6",
           "stroke-linecap": "round"
-        }
+        },
+        void 0,
+        false,
+        {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+          lineNumber: 52,
+          columnNumber: 7
+        },
+        this
       )
-    ] });
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 50,
+      columnNumber: 5
+    }, this);
   }
   function CheckIcon() {
     return /* @__PURE__ */ u$1("svg", { viewBox: "0 0 24 24", width: "15", height: "15", "aria-hidden": "true", children: /* @__PURE__ */ u$1(
@@ -1369,23 +1426,71 @@
         "stroke-width": "1.8",
         "stroke-linecap": "round",
         "stroke-linejoin": "round"
-      }
-    ) });
+      },
+      void 0,
+      false,
+      {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 66,
+        columnNumber: 7
+      },
+      this
+    ) }, void 0, false, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 65,
+      columnNumber: 5
+    }, this);
   }
   function GridIcon() {
     return /* @__PURE__ */ u$1("svg", { viewBox: "0 0 24 24", width: "14", height: "14", "aria-hidden": "true", children: [
-      /* @__PURE__ */ u$1("rect", { x: "4", y: "4", width: "7", height: "7", rx: "1", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }),
-      /* @__PURE__ */ u$1("rect", { x: "13", y: "4", width: "7", height: "7", rx: "1", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }),
-      /* @__PURE__ */ u$1("rect", { x: "4", y: "13", width: "7", height: "7", rx: "1", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }),
-      /* @__PURE__ */ u$1("rect", { x: "13", y: "13", width: "7", height: "7", rx: "1", fill: "none", stroke: "currentColor", "stroke-width": "1.6" })
-    ] });
+      /* @__PURE__ */ u$1("rect", { x: "4", y: "4", width: "7", height: "7", rx: "1", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 81,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("rect", { x: "13", y: "4", width: "7", height: "7", rx: "1", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 82,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("rect", { x: "4", y: "13", width: "7", height: "7", rx: "1", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 83,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("rect", { x: "13", y: "13", width: "7", height: "7", rx: "1", fill: "none", stroke: "currentColor", "stroke-width": "1.6" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 84,
+        columnNumber: 7
+      }, this)
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 80,
+      columnNumber: 5
+    }, this);
   }
   function MoreIcon() {
     return /* @__PURE__ */ u$1("svg", { viewBox: "0 0 24 24", width: "16", height: "16", "aria-hidden": "true", children: [
-      /* @__PURE__ */ u$1("circle", { cx: "12", cy: "5", r: "1.6", fill: "currentColor" }),
-      /* @__PURE__ */ u$1("circle", { cx: "12", cy: "12", r: "1.6", fill: "currentColor" }),
-      /* @__PURE__ */ u$1("circle", { cx: "12", cy: "19", r: "1.6", fill: "currentColor" })
-    ] });
+      /* @__PURE__ */ u$1("circle", { cx: "12", cy: "5", r: "1.6", fill: "currentColor" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 92,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("circle", { cx: "12", cy: "12", r: "1.6", fill: "currentColor" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 93,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("circle", { cx: "12", cy: "19", r: "1.6", fill: "currentColor" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 94,
+        columnNumber: 7
+      }, this)
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 91,
+      columnNumber: 5
+    }, this);
   }
   function TrashIcon() {
     return /* @__PURE__ */ u$1("svg", { viewBox: "0 0 24 24", width: "14", height: "14", "aria-hidden": "true", children: [
@@ -1398,18 +1503,54 @@
           "stroke-width": "1.6",
           "stroke-linecap": "round",
           "stroke-linejoin": "round"
-        }
+        },
+        void 0,
+        false,
+        {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+          lineNumber: 102,
+          columnNumber: 7
+        },
+        this
       ),
-      /* @__PURE__ */ u$1("line", { x1: "10", y1: "11", x2: "10", y2: "16.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }),
-      /* @__PURE__ */ u$1("line", { x1: "14", y1: "11", x2: "14", y2: "16.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" })
-    ] });
+      /* @__PURE__ */ u$1("line", { x1: "10", y1: "11", x2: "10", y2: "16.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 110,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("line", { x1: "14", y1: "11", x2: "14", y2: "16.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 111,
+        columnNumber: 7
+      }, this)
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 101,
+      columnNumber: 5
+    }, this);
   }
   function ListIcon() {
     return /* @__PURE__ */ u$1("svg", { viewBox: "0 0 24 24", width: "14", height: "14", "aria-hidden": "true", children: [
-      /* @__PURE__ */ u$1("line", { x1: "4", y1: "6", x2: "20", y2: "6", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round" }),
-      /* @__PURE__ */ u$1("line", { x1: "4", y1: "12", x2: "20", y2: "12", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round" }),
-      /* @__PURE__ */ u$1("line", { x1: "4", y1: "18", x2: "20", y2: "18", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round" })
-    ] });
+      /* @__PURE__ */ u$1("line", { x1: "4", y1: "6", x2: "20", y2: "6", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 119,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("line", { x1: "4", y1: "12", x2: "20", y2: "12", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 120,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("line", { x1: "4", y1: "18", x2: "20", y2: "18", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+        lineNumber: 121,
+        columnNumber: 7
+      }, this)
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/icons.tsx",
+      lineNumber: 118,
+      columnNumber: 5
+    }, this);
   }
   const MEDIUM_LABEL = { manga: "漫画", novel: "ノベル", webtoon: "Webtoon" };
   const MEDIA = ["manga", "novel", "webtoon"];
@@ -1427,11 +1568,31 @@
           "aria-expanded": s2.panelOpen,
           "aria-label": s2.panelOpen ? "ピッコマ拡張パネルを閉じる" : "ピッコマ拡張パネルを開く",
           onClick: s2.togglePanel,
-          children: /* @__PURE__ */ u$1(StarOutlineIcon, {})
-        }
+          children: /* @__PURE__ */ u$1(StarOutlineIcon, {}, void 0, false, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 35,
+            columnNumber: 9
+          }, this)
+        },
+        void 0,
+        false,
+        {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 26,
+          columnNumber: 7
+        },
+        this
       ),
-      s2.panelOpen ? /* @__PURE__ */ u$1(Panel, { state: s2 }) : null
-    ] });
+      s2.panelOpen ? /* @__PURE__ */ u$1(Panel, { state: s2 }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 37,
+        columnNumber: 22
+      }, this) : null
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+      lineNumber: 25,
+      columnNumber: 5
+    }, this);
   }
   function Panel({ state: s2 }) {
     _(() => {
@@ -1443,14 +1604,46 @@
     }, [s2.closePanel]);
     return /* @__PURE__ */ u$1("div", { class: "pk-panel", "data-testid": "pk-panel", role: "dialog", "aria-label": "ピッコマ拡張パネル", children: [
       /* @__PURE__ */ u$1("header", { class: "pk-panel__header", children: [
-        /* @__PURE__ */ u$1("h2", { class: "pk-panel__title", children: "ピッコマ拡張" }),
+        /* @__PURE__ */ u$1("h2", { class: "pk-panel__title", children: "ピッコマ拡張" }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 54,
+          columnNumber: 9
+        }, this),
         /* @__PURE__ */ u$1("div", { class: "pk-status", children: [
-          /* @__PURE__ */ u$1("span", { class: "pk-status__dot pk-status__dot--done", "aria-hidden": "true" }),
-          /* @__PURE__ */ u$1("span", { children: "ローカル保存" })
-        ] }),
-        /* @__PURE__ */ u$1(DataMenu, { state: s2 }),
-        /* @__PURE__ */ u$1("button", { type: "button", class: "pk-panel__close", "aria-label": "パネルを閉じる", onClick: s2.closePanel, children: /* @__PURE__ */ u$1(CloseIcon, {}) })
-      ] }),
+          /* @__PURE__ */ u$1("span", { class: "pk-status__dot pk-status__dot--done", "aria-hidden": "true" }, void 0, false, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 56,
+            columnNumber: 11
+          }, this),
+          /* @__PURE__ */ u$1("span", { children: "ローカル保存" }, void 0, false, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 57,
+            columnNumber: 11
+          }, this)
+        ] }, void 0, true, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 55,
+          columnNumber: 9
+        }, this),
+        /* @__PURE__ */ u$1(DataMenu, { state: s2 }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 59,
+          columnNumber: 9
+        }, this),
+        /* @__PURE__ */ u$1("button", { type: "button", class: "pk-panel__close", "aria-label": "パネルを閉じる", onClick: s2.closePanel, children: /* @__PURE__ */ u$1(CloseIcon, {}, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 61,
+          columnNumber: 11
+        }, this) }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 60,
+          columnNumber: 9
+        }, this)
+      ] }, void 0, true, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 53,
+        columnNumber: 7
+      }, this),
       /* @__PURE__ */ u$1("div", { class: "pk-panel__body", children: [
         /* @__PURE__ */ u$1("div", { class: "pk-panel__section pk-panel__section--filters", children: /* @__PURE__ */ u$1("div", { class: "pk-chips", role: "group", "aria-label": "表示する媒体", children: [
           MEDIA.map((medium) => /* @__PURE__ */ u$1(
@@ -1463,7 +1656,14 @@
               onClick: () => s2.toggleFilterMedium(medium),
               children: MEDIUM_LABEL[medium]
             },
-            medium
+            medium,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 70,
+              columnNumber: 15
+            },
+            this
           )),
           /* @__PURE__ */ u$1(
             "button",
@@ -1474,9 +1674,25 @@
               "aria-pressed": s2.appState.settings.filters.excludeAppOnly,
               onClick: s2.toggleExcludeAppOnly,
               children: "アプリ限定除外"
-            }
+            },
+            void 0,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 81,
+              columnNumber: 13
+            },
+            this
           )
-        ] }) }),
+        ] }, void 0, true, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 68,
+          columnNumber: 11
+        }, this) }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 67,
+          columnNumber: 9
+        }, this),
         /* @__PURE__ */ u$1("div", { class: "pk-panel__section pk-panel__section--actions", children: [
           /* @__PURE__ */ u$1(
             "button",
@@ -1487,11 +1703,27 @@
               disabled: s2.isRunning,
               onClick: s2.doLoadAll,
               children: "全件ロード"
-            }
+            },
+            void 0,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 94,
+              columnNumber: 11
+            },
+            this
           ),
-          /* @__PURE__ */ u$1("button", { type: "button", class: "pk-btn", "data-testid": "pk-jump-bottom", onClick: s2.doJumpBottom, children: "最下部へ" }),
+          /* @__PURE__ */ u$1("button", { type: "button", class: "pk-btn", "data-testid": "pk-jump-bottom", onClick: s2.doJumpBottom, children: "最下部へ" }, void 0, false, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 103,
+            columnNumber: 11
+          }, this),
           /* @__PURE__ */ u$1("label", { class: "pk-jumpto", children: [
-            /* @__PURE__ */ u$1("span", { children: "作品名でジャンプ" }),
+            /* @__PURE__ */ u$1("span", { children: "作品名でジャンプ" }, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 107,
+              columnNumber: 13
+            }, this),
             /* @__PURE__ */ u$1(
               "input",
               {
@@ -1507,9 +1739,21 @@
                 onKeyDown: (e2) => {
                   if (e2.key === "Enter") s2.doJumpTitle();
                 }
-              }
+              },
+              void 0,
+              false,
+              {
+                fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                lineNumber: 108,
+                columnNumber: 13
+              },
+              this
             )
-          ] }),
+          ] }, void 0, true, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 106,
+            columnNumber: 11
+          }, this),
           /* @__PURE__ */ u$1(
             "button",
             {
@@ -1519,19 +1763,43 @@
               disabled: s2.isRunning || !s2.jumpTitleValue.trim(),
               onClick: s2.doJumpTitle,
               children: "ジャンプ"
-            }
+            },
+            void 0,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 123,
+              columnNumber: 11
+            },
+            this
           ),
           s2.isRunning ? /* @__PURE__ */ u$1("span", { class: "pk-count", "data-testid": "pk-progress", children: [
             s2.progress ? `${s2.progress.page} / ${s2.progress.totalPage} ページ取得中（${s2.progress.loadedCount} / ${s2.progress.totalCount} 作品）` : "取得中…",
-            /* @__PURE__ */ u$1("button", { type: "button", class: "pk-link", "data-testid": "pk-cancel-run", onClick: s2.cancelRun, children: "キャンセル" })
-          ] }) : null
-        ] }),
+            /* @__PURE__ */ u$1("button", { type: "button", class: "pk-link", "data-testid": "pk-cancel-run", onClick: s2.cancelRun, children: "キャンセル" }, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 137,
+              columnNumber: 15
+            }, this)
+          ] }, void 0, true, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 133,
+            columnNumber: 13
+          }, this) : null
+        ] }, void 0, true, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 93,
+          columnNumber: 9
+        }, this),
         s2.knownTotalPage !== null && s2.knownTotalPage > 1 ? /* @__PURE__ */ u$1("div", { class: "pk-panel__section pk-panel__section--range", children: [
           /* @__PURE__ */ u$1("span", { class: "pk-range__label", children: [
             "指定ページまでロード（全 ",
             s2.knownTotalPage,
             " ページ）"
-          ] }),
+          ] }, void 0, true, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 146,
+            columnNumber: 13
+          }, this),
           /* @__PURE__ */ u$1("div", { class: "pk-range__ticks", role: "group", "aria-label": "ロードするページを選択", children: s2.tickPages.map((page) => /* @__PURE__ */ u$1(
             "button",
             {
@@ -1542,13 +1810,48 @@
               onClick: () => s2.doLoadUpTo(page),
               children: page
             },
-            page
-          )) })
-        ] }) : null,
-        s2.runError ? /* @__PURE__ */ u$1("div", { class: "pk-panel__section pk-panel__section--error", role: "alert", "data-testid": "pk-run-error", children: /* @__PURE__ */ u$1("span", { children: s2.runError }) }) : null,
-        /* @__PURE__ */ u$1(SavedList, { state: s2 })
-      ] })
-    ] });
+            page,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 149,
+              columnNumber: 17
+            },
+            this
+          )) }, void 0, false, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 147,
+            columnNumber: 13
+          }, this)
+        ] }, void 0, true, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 145,
+          columnNumber: 11
+        }, this) : null,
+        s2.runError ? /* @__PURE__ */ u$1("div", { class: "pk-panel__section pk-panel__section--error", role: "alert", "data-testid": "pk-run-error", children: /* @__PURE__ */ u$1("span", { children: s2.runError }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 166,
+          columnNumber: 13
+        }, this) }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 165,
+          columnNumber: 11
+        }, this) : null,
+        /* @__PURE__ */ u$1(SavedList, { state: s2 }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 170,
+          columnNumber: 9
+        }, this)
+      ] }, void 0, true, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 66,
+        columnNumber: 7
+      }, this)
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+      lineNumber: 52,
+      columnNumber: 5
+    }, this);
   }
   function DataMenu({ state: s2 }) {
     const [open, setOpen] = d(false);
@@ -1579,11 +1882,27 @@
           "aria-expanded": open,
           "aria-label": "エクスポート/インポート",
           onClick: () => setOpen((v2) => !v2),
-          children: /* @__PURE__ */ u$1(MoreIcon, {})
-        }
+          children: /* @__PURE__ */ u$1(MoreIcon, {}, void 0, false, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 214,
+            columnNumber: 9
+          }, this)
+        },
+        void 0,
+        false,
+        {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 204,
+          columnNumber: 7
+        },
+        this
       ),
       open ? /* @__PURE__ */ u$1("div", { ref: menuRef, class: "pk-data-menu__popover", role: "menu", "data-testid": "pk-data-menu", children: [
-        /* @__PURE__ */ u$1("button", { type: "button", class: "pk-data-menu__item", "data-testid": "pk-export", onClick: s2.doExport, children: "エクスポート" }),
+        /* @__PURE__ */ u$1("button", { type: "button", class: "pk-data-menu__item", "data-testid": "pk-export", onClick: s2.doExport, children: "エクスポート" }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 218,
+          columnNumber: 11
+        }, this),
         s2.exportOutput ? /* @__PURE__ */ u$1(
           "textarea",
           {
@@ -1591,7 +1910,15 @@
             "data-testid": "pk-export-output",
             readOnly: true,
             value: s2.exportOutput
-          }
+          },
+          void 0,
+          false,
+          {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 222,
+            columnNumber: 13
+          },
+          this
         ) : null,
         /* @__PURE__ */ u$1(
           "button",
@@ -1604,7 +1931,15 @@
               return (_a = fileInputRef.current) == null ? void 0 : _a.click();
             },
             children: "インポート（ファイル）"
-          }
+          },
+          void 0,
+          false,
+          {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 230,
+            columnNumber: 11
+          },
+          this
         ),
         /* @__PURE__ */ u$1(
           "input",
@@ -1620,7 +1955,15 @@
               if (file) void s2.doImportFile(file);
               e2.target.value = "";
             }
-          }
+          },
+          void 0,
+          false,
+          {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 238,
+            columnNumber: 11
+          },
+          this
         ),
         /* @__PURE__ */ u$1(
           "button",
@@ -1631,7 +1974,15 @@
             "aria-expanded": textImportOpen,
             onClick: () => setTextImportOpen((v2) => !v2),
             children: "テキストから取り込み"
-          }
+          },
+          void 0,
+          false,
+          {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 251,
+            columnNumber: 11
+          },
+          this
         ),
         textImportOpen ? /* @__PURE__ */ u$1("div", { class: "pk-data-menu__expand", children: [
           /* @__PURE__ */ u$1(
@@ -1642,7 +1993,15 @@
               placeholder: "JSON を貼り付け",
               value: s2.importText,
               onInput: (e2) => s2.setImportText(e2.target.value)
-            }
+            },
+            void 0,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 262,
+              columnNumber: 15
+            },
+            this
           ),
           /* @__PURE__ */ u$1(
             "button",
@@ -1652,13 +2011,41 @@
               "data-testid": "pk-import-apply",
               onClick: s2.doImportText,
               children: "取り込み"
-            }
+            },
+            void 0,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 269,
+              columnNumber: 15
+            },
+            this
           )
-        ] }) : null,
-        s2.importError ? /* @__PURE__ */ u$1("p", { class: "pk-io__error", children: s2.importError }) : null,
-        s2.importSuccess ? /* @__PURE__ */ u$1("p", { class: "pk-io__success", "data-testid": "pk-import-success", children: "取り込みました" }) : null
-      ] }) : null
-    ] });
+        ] }, void 0, true, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 261,
+          columnNumber: 13
+        }, this) : null,
+        s2.importError ? /* @__PURE__ */ u$1("p", { class: "pk-io__error", children: s2.importError }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 279,
+          columnNumber: 28
+        }, this) : null,
+        s2.importSuccess ? /* @__PURE__ */ u$1("p", { class: "pk-io__success", "data-testid": "pk-import-success", children: "取り込みました" }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 281,
+          columnNumber: 13
+        }, this) : null
+      ] }, void 0, true, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 217,
+        columnNumber: 9
+      }, this) : null
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+      lineNumber: 203,
+      columnNumber: 5
+    }, this);
   }
   function SavedList({ state: s2 }) {
     const [confirmingDeleteAll, setConfirmingDeleteAll] = d(false);
@@ -1672,7 +2059,11 @@
           "保存一覧（",
           s2.savedItems.length,
           "）"
-        ] }),
+        ] }, void 0, true, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 302,
+          columnNumber: 9
+        }, this),
         s2.savedItems.length > 0 ? /* @__PURE__ */ u$1("div", { class: "pk-panel__saved-header-actions", children: [
           /* @__PURE__ */ u$1("div", { class: "pk-saved-view-controls", role: "group", "aria-label": "保存一覧の表示形式", children: [
             /* @__PURE__ */ u$1(
@@ -1684,8 +2075,20 @@
                 "aria-label": "グリッド表示",
                 "aria-pressed": s2.savedViewMode === "grid",
                 onClick: () => s2.setSavedViewMode("grid"),
-                children: /* @__PURE__ */ u$1(GridIcon, {})
-              }
+                children: /* @__PURE__ */ u$1(GridIcon, {}, void 0, false, {
+                  fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                  lineNumber: 315,
+                  columnNumber: 17
+                }, this)
+              },
+              void 0,
+              false,
+              {
+                fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                lineNumber: 307,
+                columnNumber: 15
+              },
+              this
             ),
             /* @__PURE__ */ u$1(
               "button",
@@ -1696,8 +2099,20 @@
                 "aria-label": "リスト表示",
                 "aria-pressed": s2.savedViewMode === "list",
                 onClick: () => s2.setSavedViewMode("list"),
-                children: /* @__PURE__ */ u$1(ListIcon, {})
-              }
+                children: /* @__PURE__ */ u$1(ListIcon, {}, void 0, false, {
+                  fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                  lineNumber: 325,
+                  columnNumber: 17
+                }, this)
+              },
+              void 0,
+              false,
+              {
+                fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                lineNumber: 317,
+                columnNumber: 15
+              },
+              this
             ),
             s2.savedViewMode === "grid" ? SAVED_GRID_COLUMNS.map((n2) => /* @__PURE__ */ u$1(
               "button",
@@ -1710,9 +2125,20 @@
                 onClick: () => s2.setSavedGridColumns(n2),
                 children: n2
               },
-              n2
+              n2,
+              false,
+              {
+                fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                lineNumber: 329,
+                columnNumber: 21
+              },
+              this
             )) : null
-          ] }),
+          ] }, void 0, true, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 306,
+            columnNumber: 13
+          }, this),
           /* @__PURE__ */ u$1(
             "button",
             {
@@ -1722,11 +2148,31 @@
               "aria-label": "保存一覧を全て削除",
               "aria-expanded": confirmingDeleteAll,
               onClick: () => setConfirmingDeleteAll(true),
-              children: /* @__PURE__ */ u$1(TrashIcon, {})
-            }
+              children: /* @__PURE__ */ u$1(TrashIcon, {}, void 0, false, {
+                fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                lineNumber: 351,
+                columnNumber: 15
+              }, this)
+            },
+            void 0,
+            false,
+            {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 343,
+              columnNumber: 13
+            },
+            this
           )
-        ] }) : null
-      ] }),
+        ] }, void 0, true, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 305,
+          columnNumber: 11
+        }, this) : null
+      ] }, void 0, true, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 301,
+        columnNumber: 7
+      }, this),
       confirmingDeleteAll ? /* @__PURE__ */ u$1(
         "div",
         {
@@ -1735,7 +2181,11 @@
           "aria-label": "保存作品を全て削除しますか",
           "data-testid": "pk-saved-delete-all-confirm",
           children: [
-            /* @__PURE__ */ u$1("p", { class: "pk-confirm-banner__text", children: "保存した作品を全て削除します。この操作は取り消せません。" }),
+            /* @__PURE__ */ u$1("p", { class: "pk-confirm-banner__text", children: "保存した作品を全て削除します。この操作は取り消せません。" }, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 364,
+              columnNumber: 11
+            }, this),
             /* @__PURE__ */ u$1("div", { class: "pk-confirm-banner__actions", children: [
               /* @__PURE__ */ u$1(
                 "button",
@@ -1745,7 +2195,15 @@
                   "data-testid": "pk-saved-delete-all-cancel",
                   onClick: () => setConfirmingDeleteAll(false),
                   children: "キャンセル"
-                }
+                },
+                void 0,
+                false,
+                {
+                  fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                  lineNumber: 366,
+                  columnNumber: 13
+                },
+                this
               ),
               /* @__PURE__ */ u$1(
                 "button",
@@ -1755,21 +2213,61 @@
                   "data-testid": "pk-saved-delete-all-confirm-yes",
                   onClick: doDeleteAll,
                   children: "全て削除する"
-                }
+                },
+                void 0,
+                false,
+                {
+                  fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+                  lineNumber: 374,
+                  columnNumber: 13
+                },
+                this
               )
-            ] })
+            ] }, void 0, true, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 365,
+              columnNumber: 11
+            }, this)
           ]
-        }
+        },
+        void 0,
+        true,
+        {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 358,
+          columnNumber: 9
+        },
+        this
       ) : null,
-      s2.savedItems.length === 0 ? /* @__PURE__ */ u$1("p", { class: "pk-panel__saved-empty", children: "保存した作品はまだありません。" }) : /* @__PURE__ */ u$1(
+      s2.savedItems.length === 0 ? /* @__PURE__ */ u$1("p", { class: "pk-panel__saved-empty", children: "保存した作品はまだありません。" }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 387,
+        columnNumber: 9
+      }, this) : /* @__PURE__ */ u$1(
         "div",
         {
           class: `pk-saved-grid${s2.savedViewMode === "list" ? " pk-saved-grid--list" : ""}`,
           "data-columns": s2.savedViewMode === "grid" ? s2.savedGridColumns : void 0,
-          children: s2.savedItems.map((item) => /* @__PURE__ */ u$1(SavedCard, { item, state: s2 }, `${item.product_key}:${item.list_type}`))
-        }
+          children: s2.savedItems.map((item) => /* @__PURE__ */ u$1(SavedCard, { item, state: s2 }, `${item.product_key}:${item.list_type}`, false, {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 394,
+            columnNumber: 13
+          }, this))
+        },
+        void 0,
+        false,
+        {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 389,
+          columnNumber: 9
+        },
+        this
       )
-    ] });
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+      lineNumber: 300,
+      columnNumber: 5
+    }, this);
   }
   function SavedCard({ item, state: s2 }) {
     const [copied, setCopied] = d(false);
@@ -1787,7 +2285,15 @@
     };
     return /* @__PURE__ */ u$1("article", { class: "pk-card", "data-testid": "pk-card", "data-product-key": item.product_key, children: [
       /* @__PURE__ */ u$1("div", { class: "pk-card__thumb", children: [
-        /* @__PURE__ */ u$1("a", { href: item.url, target: "_blank", rel: "noopener", children: item.thumbnail_url ? /* @__PURE__ */ u$1("img", { src: item.thumbnail_url, alt: "" }) : null }),
+        /* @__PURE__ */ u$1("a", { href: item.url, target: "_blank", rel: "noopener", children: item.thumbnail_url ? /* @__PURE__ */ u$1("img", { src: item.thumbnail_url, alt: "" }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 425,
+          columnNumber: 33
+        }, this) : null }, void 0, false, {
+          fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+          lineNumber: 424,
+          columnNumber: 9
+        }, this),
         /* @__PURE__ */ u$1(
           "button",
           {
@@ -1797,8 +2303,20 @@
             "aria-pressed": "true",
             "aria-label": "お気に入りから外す",
             onClick: unstar,
-            children: /* @__PURE__ */ u$1(StarFilledIcon, {})
-          }
+            children: /* @__PURE__ */ u$1(StarFilledIcon, {}, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 435,
+              columnNumber: 11
+            }, this)
+          },
+          void 0,
+          false,
+          {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 427,
+            columnNumber: 9
+          },
+          this
         ),
         /* @__PURE__ */ u$1(
           "button",
@@ -1808,11 +2326,43 @@
             "data-testid": "pk-saved-copy",
             "aria-label": "タイトルをコピー",
             onClick: copy,
-            children: copied ? /* @__PURE__ */ u$1(CheckIcon, {}) : /* @__PURE__ */ u$1(CopyIcon, {})
-          }
+            children: copied ? /* @__PURE__ */ u$1(CheckIcon, {}, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 444,
+              columnNumber: 21
+            }, this) : /* @__PURE__ */ u$1(CopyIcon, {}, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 444,
+              columnNumber: 37
+            }, this)
+          },
+          void 0,
+          false,
+          {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 437,
+            columnNumber: 9
+          },
+          this
         )
-      ] }),
-      /* @__PURE__ */ u$1("div", { class: "pk-card__body", children: /* @__PURE__ */ u$1("p", { class: "pk-card__title", children: /* @__PURE__ */ u$1("a", { href: item.url, target: "_blank", rel: "noopener", children: item.title }) }) }),
+      ] }, void 0, true, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 423,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ u$1("div", { class: "pk-card__body", children: /* @__PURE__ */ u$1("p", { class: "pk-card__title", children: /* @__PURE__ */ u$1("a", { href: item.url, target: "_blank", rel: "noopener", children: item.title }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 449,
+        columnNumber: 11
+      }, this) }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 448,
+        columnNumber: 9
+      }, this) }, void 0, false, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 447,
+        columnNumber: 7
+      }, this),
       /* @__PURE__ */ u$1("div", { class: "pk-card__list-actions", children: [
         /* @__PURE__ */ u$1(
           "button",
@@ -1823,8 +2373,20 @@
             "aria-pressed": "true",
             "aria-label": "お気に入りから外す",
             onClick: unstar,
-            children: /* @__PURE__ */ u$1(StarFilledIcon, {})
-          }
+            children: /* @__PURE__ */ u$1(StarFilledIcon, {}, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 465,
+              columnNumber: 11
+            }, this)
+          },
+          void 0,
+          false,
+          {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 457,
+            columnNumber: 9
+          },
+          this
         ),
         /* @__PURE__ */ u$1(
           "button",
@@ -1834,11 +2396,35 @@
             "data-testid": "pk-saved-copy-list",
             "aria-label": "タイトルをコピー",
             onClick: copy,
-            children: copied ? /* @__PURE__ */ u$1(CheckIcon, {}) : /* @__PURE__ */ u$1(CopyIcon, {})
-          }
+            children: copied ? /* @__PURE__ */ u$1(CheckIcon, {}, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 474,
+              columnNumber: 21
+            }, this) : /* @__PURE__ */ u$1(CopyIcon, {}, void 0, false, {
+              fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+              lineNumber: 474,
+              columnNumber: 37
+            }, this)
+          },
+          void 0,
+          false,
+          {
+            fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+            lineNumber: 467,
+            columnNumber: 9
+          },
+          this
         )
-      ] })
-    ] });
+      ] }, void 0, true, {
+        fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+        lineNumber: 456,
+        columnNumber: 7
+      }, this)
+    ] }, void 0, true, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/ui/App.tsx",
+      lineNumber: 420,
+      columnNumber: 5
+    }, this);
   }
   const tokensCss = ':where(:host,.pk-scope){--pk-color-neutral-0: #ffffff;--pk-color-neutral-50: #f7f7f7;--pk-color-neutral-100: #ececec;--pk-color-neutral-200: #d9d9d9;--pk-color-neutral-300: #bfbfbf;--pk-color-neutral-400: #999999;--pk-color-neutral-500: #757575;--pk-color-neutral-600: #545454;--pk-color-neutral-700: #383838;--pk-color-neutral-800: #242424;--pk-color-neutral-900: #161616;--pk-color-accent-100: #fbf8df;--pk-color-accent-600: #847201;--pk-color-accent-700: #6f6101;--pk-color-accent-800: #5b4f01;--pk-color-accent-bright: #fddd09;--pk-color-accent-on: #ffffff;--pk-color-accent-on-bright: var(--pk-color-neutral-900);--pk-color-danger-100: #fbe7e4;--pk-color-danger-600: #b3372b;--pk-color-danger-on: #ffffff;--pk-color-chrome-bg: var(--pk-color-neutral-900);--pk-color-chrome-bg-raised: var(--pk-color-neutral-800);--pk-color-chrome-border: var(--pk-color-neutral-700);--pk-color-chrome-text: var(--pk-color-neutral-50);--pk-color-chrome-text-muted: var(--pk-color-neutral-400);--pk-color-canvas-bg: var(--pk-color-neutral-50);--pk-color-card-bg: var(--pk-color-neutral-0);--pk-color-card-border: var(--pk-color-neutral-200);--pk-color-canvas-text: var(--pk-color-neutral-900);--pk-color-canvas-text-muted: var(--pk-color-neutral-600);--pk-color-overlay-scrim: rgba(22, 22, 22, .72);--pk-color-overlay-icon: var(--pk-color-neutral-0);--pk-color-overlay-icon-active: var(--pk-color-accent-bright);--pk-color-focus-ring: var(--pk-color-accent-600);--pk-font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Segoe UI", Meiryo, system-ui, sans-serif;--pk-font-size-xs: 11px;--pk-font-size-sm: 13px;--pk-font-size-md: 15px;--pk-font-size-lg: 17px;--pk-line-height-tight: 1.25;--pk-line-height-normal: 1.5;--pk-font-weight-regular: 400;--pk-font-weight-medium: 500;--pk-font-weight-semibold: 600;--pk-space-1: 2px;--pk-space-2: 4px;--pk-space-3: 8px;--pk-space-4: 12px;--pk-space-5: 16px;--pk-space-6: 24px;--pk-space-7: 32px;--pk-space-8: 48px;--pk-radius-sm: 4px;--pk-radius-md: 8px;--pk-radius-lg: 14px;--pk-radius-full: 999px;--pk-shadow-panel: 0 4px 16px rgba(0, 0, 0, .28);--pk-shadow-card: 0 1px 2px rgba(0, 0, 0, .08);--pk-size-touch-min: 44px;--pk-size-launch-button: 48px;--pk-size-panel-width: 360px;--pk-size-panel-max-width: 92vw;--pk-size-panel-max-height: 78vh;--pk-size-overlay-badge: 28px;--pk-size-overlay-badge-inset: 6px;--pk-motion-fast: .12s;--pk-motion-normal: .2s;--pk-motion-spin: .9s;--pk-motion-ease: cubic-bezier(.2, 0, 0, 1);--pk-opacity-disabled: .45;--pk-z-overlay-root: 2147483000}';
   const panelCss = ':host{font-family:var(--pk-font-family)}:host *,:host *:before,:host *:after{box-sizing:border-box}.pk-launch{position:fixed;right:var(--pk-space-5);bottom:var(--pk-space-5);width:var(--pk-size-launch-button);height:var(--pk-size-launch-button);min-width:var(--pk-size-touch-min);min-height:var(--pk-size-touch-min);border-radius:var(--pk-radius-full);border:none;background:var(--pk-color-chrome-bg);color:var(--pk-color-chrome-text);box-shadow:var(--pk-shadow-panel);cursor:pointer;z-index:var(--pk-z-overlay-root);display:flex;align-items:center;justify-content:center}.pk-launch:hover{background:var(--pk-color-chrome-bg-raised)}.pk-launch svg{width:20px;height:20px}.pk-panel{position:fixed;right:var(--pk-space-5);bottom:var(--pk-space-5);width:var(--pk-size-panel-width);max-width:var(--pk-size-panel-max-width);max-height:var(--pk-size-panel-max-height);display:flex;flex-direction:column;border-radius:var(--pk-radius-lg);overflow:hidden;background:var(--pk-color-canvas-bg);box-shadow:var(--pk-shadow-panel);z-index:var(--pk-z-overlay-root)}.pk-panel__header{flex:none;display:flex;align-items:center;gap:var(--pk-space-3);padding:var(--pk-space-4) var(--pk-space-5);background:var(--pk-color-chrome-bg);color:var(--pk-color-chrome-text)}.pk-panel__title{margin:0;font-size:var(--pk-font-size-lg);font-weight:var(--pk-font-weight-semibold);line-height:var(--pk-line-height-tight)}.pk-panel__close{margin-left:auto;width:var(--pk-size-touch-min);height:var(--pk-size-touch-min);display:flex;align-items:center;justify-content:center;background:transparent;border:none;border-radius:var(--pk-radius-md);color:var(--pk-color-chrome-text-muted);cursor:pointer}.pk-panel__close:hover{background:var(--pk-color-chrome-bg-raised);color:var(--pk-color-chrome-text)}.pk-panel__body{flex:1 1 auto;overflow-y:auto;min-height:0}.pk-status{display:flex;align-items:center;gap:var(--pk-space-2);font-size:var(--pk-font-size-xs);color:var(--pk-color-chrome-text-muted)}.pk-status__dot{width:8px;height:8px;border-radius:var(--pk-radius-full);background:var(--pk-color-neutral-500);flex:none}.pk-status__dot--done{background:var(--pk-color-accent-600)}.pk-status__dot--error{background:var(--pk-color-danger-600)}.pk-panel__section{flex:none;padding:var(--pk-space-4) var(--pk-space-5);border-bottom:1px solid var(--pk-color-card-border)}.pk-chips{display:flex;flex-wrap:wrap;gap:var(--pk-space-2)}.pk-chip{min-height:var(--pk-size-touch-min);padding:var(--pk-space-2) var(--pk-space-4);border-radius:var(--pk-radius-full);border:1px solid var(--pk-color-card-border);background:var(--pk-color-card-bg);color:var(--pk-color-canvas-text-muted);font-size:var(--pk-font-size-sm);font-weight:var(--pk-font-weight-medium);cursor:pointer}.pk-chip:hover{border-color:var(--pk-color-accent-600)}.pk-panel__section--filters .pk-chip{padding-left:var(--pk-space-3);padding-right:var(--pk-space-3)}.pk-chip.is-active{background:var(--pk-color-accent-bright);border-color:var(--pk-color-accent-bright);color:var(--pk-color-accent-on-bright)}.pk-chip--ghost{color:var(--pk-color-canvas-text-muted)}.pk-btn{min-height:var(--pk-size-touch-min);padding:0 var(--pk-space-4);border-radius:var(--pk-radius-md);border:1px solid var(--pk-color-card-border);background:var(--pk-color-card-bg);color:var(--pk-color-canvas-text);font-size:var(--pk-font-size-sm);font-weight:var(--pk-font-weight-medium);cursor:pointer}.pk-btn:hover{border-color:var(--pk-color-accent-600)}.pk-btn--primary{background:var(--pk-color-accent-bright);border-color:var(--pk-color-accent-bright);color:var(--pk-color-accent-on-bright)}.pk-btn--primary:hover{background:var(--pk-color-accent-700);border-color:var(--pk-color-accent-700);color:var(--pk-color-accent-on)}.pk-btn--ghost{background:transparent}.pk-btn--danger{background:var(--pk-color-danger-600);border-color:var(--pk-color-danger-600);color:var(--pk-color-danger-on)}.pk-btn--danger:hover{background:var(--pk-color-danger-100);border-color:var(--pk-color-danger-600);color:var(--pk-color-danger-600)}.pk-btn[disabled]{cursor:not-allowed;opacity:var(--pk-opacity-disabled)}.pk-btn[disabled]:hover{border-color:var(--pk-color-card-border)}.pk-panel__section--actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pk-space-3)}.pk-jumpto{display:flex;align-items:center;gap:var(--pk-space-2);font-size:var(--pk-font-size-sm);color:var(--pk-color-canvas-text-muted)}.pk-jumpto__input{min-height:var(--pk-size-touch-min);padding:0 var(--pk-space-3);border-radius:var(--pk-radius-md);border:1px solid var(--pk-color-card-border);background:var(--pk-color-card-bg);color:var(--pk-color-canvas-text);font-size:var(--pk-font-size-sm)}.pk-jumpto__input--title{width:10em}.pk-count{display:flex;align-items:center;gap:var(--pk-space-3);margin-left:auto;font-size:var(--pk-font-size-xs);color:var(--pk-color-canvas-text-muted);font-variant-numeric:tabular-nums}.pk-panel__section--range{display:flex;flex-direction:column;gap:var(--pk-space-2)}.pk-range__label{font-size:var(--pk-font-size-xs);color:var(--pk-color-canvas-text-muted)}.pk-range__ticks{display:flex;flex-wrap:wrap;gap:var(--pk-space-1)}.pk-range__tick{min-width:2.25em;min-height:28px;padding:0 var(--pk-space-2);border-radius:var(--pk-radius-sm);border:1px solid var(--pk-color-card-border);background:var(--pk-color-card-bg);color:var(--pk-color-canvas-text-muted);font-size:var(--pk-font-size-xs);font-variant-numeric:tabular-nums;cursor:pointer}.pk-range__tick:hover{border-color:var(--pk-color-accent-600);color:var(--pk-color-canvas-text)}.pk-range__tick[disabled]{cursor:not-allowed;opacity:var(--pk-opacity-disabled)}.pk-panel__section--error{display:flex;align-items:center;gap:var(--pk-space-3);background:var(--pk-color-danger-100);color:var(--pk-color-danger-600);font-size:var(--pk-font-size-sm)}.pk-confirm-banner{margin:0 0 var(--pk-space-3);padding:var(--pk-space-3) var(--pk-space-4);border-radius:var(--pk-radius-md);background:var(--pk-color-danger-100)}.pk-confirm-banner__text{margin:0 0 var(--pk-space-3);font-size:var(--pk-font-size-sm);color:var(--pk-color-danger-600)}.pk-confirm-banner__actions{display:flex;justify-content:flex-end;gap:var(--pk-space-2)}.pk-link{background:none;border:none;padding:0;color:inherit;font:inherit;font-weight:var(--pk-font-weight-semibold);text-decoration:underline;cursor:pointer;min-height:var(--pk-size-touch-min)}.pk-card{display:flex;flex-direction:column;border-radius:var(--pk-radius-md);overflow:hidden;background:var(--pk-color-card-bg);border:1px solid var(--pk-color-card-border);box-shadow:var(--pk-shadow-card)}.pk-card__thumb{position:relative;aspect-ratio:3 / 4;background:var(--pk-color-neutral-200);display:block}.pk-card__thumb>a{position:absolute;top:0;right:0;bottom:0;left:0;display:block}.pk-card__thumb img{width:100%;height:100%;object-fit:cover;display:block}.pk-card__body{padding:var(--pk-space-3);display:flex;flex-direction:column;gap:var(--pk-space-2)}.pk-card__title{margin:0;font-size:var(--pk-font-size-sm);line-height:var(--pk-line-height-normal);color:var(--pk-color-canvas-text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.pk-overlay__badge{position:absolute;width:var(--pk-size-overlay-badge);height:var(--pk-size-overlay-badge);border-radius:var(--pk-radius-full);border:none;background:var(--pk-color-overlay-scrim);color:var(--pk-color-overlay-icon);display:flex;align-items:center;justify-content:center;cursor:pointer}.pk-overlay__badge svg{width:15px;height:15px}.pk-overlay__badge--star{top:var(--pk-size-overlay-badge-inset);right:var(--pk-size-overlay-badge-inset)}.pk-overlay__badge--star.is-active{color:var(--pk-color-overlay-icon-active)}.pk-overlay__badge--search{bottom:var(--pk-size-overlay-badge-inset);right:var(--pk-size-overlay-badge-inset)}.pk-overlay__badge--copy{top:var(--pk-size-overlay-badge-inset);left:var(--pk-size-overlay-badge-inset)}.pk-overlay__last-viewed{position:absolute;left:var(--pk-size-overlay-badge-inset);bottom:var(--pk-size-overlay-badge-inset);padding:var(--pk-space-1) var(--pk-space-2);border-radius:var(--pk-radius-sm);background:var(--pk-color-accent-bright);color:var(--pk-color-accent-on-bright);font-size:var(--pk-font-size-xs);font-weight:var(--pk-font-weight-medium)}.pk-panel__section--saved{flex:none;max-height:30vh;overflow-y:auto}.pk-panel__saved-header{display:flex;align-items:center;justify-content:space-between;gap:var(--pk-space-2);margin-bottom:var(--pk-space-3)}.pk-panel__saved-heading{margin:0;font-size:var(--pk-font-size-sm);font-weight:var(--pk-font-weight-semibold);color:var(--pk-color-canvas-text-muted)}.pk-panel__saved-empty{margin:0;font-size:var(--pk-font-size-xs);color:var(--pk-color-canvas-text-muted)}.pk-panel__saved-header-actions{display:flex;align-items:center;gap:var(--pk-space-3);flex:none}.pk-saved-view-controls{display:flex;align-items:center;gap:var(--pk-space-1);flex:none}.pk-icon-btn,.pk-size-btn{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:var(--pk-radius-sm);border:1px solid var(--pk-color-card-border);background:var(--pk-color-card-bg);color:var(--pk-color-canvas-text-muted);font-size:var(--pk-font-size-xs);cursor:pointer}.pk-icon-btn svg{width:14px;height:14px}.pk-icon-btn.is-active,.pk-size-btn.is-active{background:var(--pk-color-accent-100);border-color:var(--pk-color-accent-600);color:var(--pk-color-accent-800)}.pk-icon-btn--danger{color:var(--pk-color-danger-600);border-color:var(--pk-color-danger-100)}.pk-icon-btn--danger:hover{background:var(--pk-color-danger-100);border-color:var(--pk-color-danger-600)}.pk-saved-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--pk-space-3)}.pk-saved-grid[data-columns="3"]{grid-template-columns:repeat(3,1fr)}.pk-saved-grid[data-columns="4"]{grid-template-columns:repeat(4,1fr)}.pk-saved-grid--list{display:flex;flex-direction:column;gap:var(--pk-space-2)}.pk-saved-grid--list .pk-card{flex-direction:row;align-items:flex-start}.pk-saved-grid--list .pk-card__thumb{width:48px;aspect-ratio:3 / 4;flex:none}.pk-saved-grid--list .pk-card__thumb .pk-overlay__badge{display:none}.pk-saved-grid--list .pk-card__body{padding:var(--pk-space-2) var(--pk-space-3);flex:1 1 auto;min-width:0}.pk-saved-grid--list .pk-card__title{-webkit-line-clamp:2}.pk-card__list-actions{display:none}.pk-saved-grid--list .pk-card__list-actions{display:flex;flex-direction:column;gap:var(--pk-space-1);flex:none;align-self:flex-start;padding:var(--pk-space-2)}.pk-card__list-actions .pk-overlay__badge{position:static;background:var(--pk-color-card-bg);border:1px solid var(--pk-color-card-border);color:var(--pk-color-canvas-text-muted)}.pk-card__list-actions .pk-overlay__badge.is-active{color:var(--pk-color-accent-on-bright);background:var(--pk-color-accent-bright);border-color:var(--pk-color-accent-bright)}.pk-data-menu{position:relative;margin-left:auto}.pk-data-menu__popover{position:absolute;top:calc(100% + var(--pk-space-2));right:0;width:260px;max-width:80vw;display:flex;flex-direction:column;gap:var(--pk-space-2);padding:var(--pk-space-3);border-radius:var(--pk-radius-md);background:var(--pk-color-card-bg);color:var(--pk-color-canvas-text);box-shadow:var(--pk-shadow-panel);z-index:1}.pk-data-menu__item{min-height:var(--pk-size-touch-min);padding:0 var(--pk-space-3);border-radius:var(--pk-radius-md);border:1px solid var(--pk-color-card-border);background:var(--pk-color-card-bg);color:var(--pk-color-canvas-text);font-size:var(--pk-font-size-sm);text-align:left;cursor:pointer}.pk-data-menu__item:hover{border-color:var(--pk-color-accent-600)}.pk-data-menu__expand{display:flex;flex-direction:column;gap:var(--pk-space-2)}.pk-io__textarea{min-height:3.5em;padding:var(--pk-space-2) var(--pk-space-3);border-radius:var(--pk-radius-md);border:1px solid var(--pk-color-card-border);background:var(--pk-color-card-bg);color:var(--pk-color-canvas-text);font-family:ui-monospace,SF Mono,Menlo,monospace;font-size:var(--pk-font-size-xs);resize:vertical}.pk-io__error{margin:0;color:var(--pk-color-danger-600);font-size:var(--pk-font-size-xs)}.pk-io__success{margin:0;color:var(--pk-color-canvas-text-muted);font-size:var(--pk-font-size-xs)}:host *:focus-visible{outline:2px solid var(--pk-color-focus-ring);outline-offset:2px}@media(max-width:480px){.pk-panel{right:0;bottom:0;left:0;width:auto;max-width:100vw;border-radius:var(--pk-radius-lg) var(--pk-radius-lg) 0 0}}';
@@ -1991,7 +2577,11 @@ ${panelCss}`;
     shadow.appendChild(style);
     const container = document.createElement("div");
     shadow.appendChild(container);
-    R(/* @__PURE__ */ u$1(App, {}), container);
+    R(/* @__PURE__ */ u$1(App, {}, void 0, false, {
+      fileName: "/Users/masa669/Documents/project/pikkoma_extension/src/main.tsx",
+      lineNumber: 24,
+      columnNumber: 10
+    }, this), container);
   }
   mountPanel();
   try {

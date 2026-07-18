@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "ピッコマのジャンル一覧を快適にするユーザスクリプト（ローカル完結 + JSON インポート/エクスポート）",
+  "license": "MIT",
+  "author": "terasaki-8910",
+  "homepage": "https://github.com/terasaki-8910/Piccoma_Extension",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",

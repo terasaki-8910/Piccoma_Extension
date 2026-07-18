@@ -9,8 +9,11 @@ v1 はサーバを持たない（ローカル完結 + JSON インポート/エ�
 - A1. `pnpm build` が成功し、単一 `.user.js` を1つ出力する。
 - A2. 出力の userscript メタブロックに以下が存在: `@name`, `@version`,
       `@match https://piccoma.com/web/genre/product/list/*`, `@match https://piccoma.com/web/theme/product/list/*`,
-      `@grant`（使用 GM API 分: storage / download / clipboard 等）, `@run-at document-idle`。
+      `@grant`（使用 GM API 分: storage / download / clipboard 等）, `@run-at document-idle`、
+      および GreasyFork 掲載用の `@namespace`, `@author`, `@license MIT`。
       → メタブロックを parse して各キー存在をアサートするテストが green。（v1 は外部通信が無いので `@connect` は不要。）
+- A4. **GreasyFork のコードルール(難読化/圧縮コード禁止)への配慮**として、ビルド出力は minify しない。
+      出力に1〜2文字の圧縮済み変数名が大量発生していない(可読性を保っている)ことをテストで確認する。
 - A3. `@match` は一覧系(ジャンル別/テーマ別)の `product/list/*` に限定され、`piccoma.com` 全体や
       作品ビューア・ランキング等の他系URLに一致しない。パターンマッチのユニットテストが green。
 
